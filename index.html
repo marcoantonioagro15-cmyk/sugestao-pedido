@@ -28,10 +28,13 @@
       gap: 12px; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
     }
     .topbar h1 { margin: 0; font-size: 1.15rem; }
-    .topbar .badge { font-size: 0.78rem; color: #cbd5e1; background: var(--panel-2); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); }
+    .topbar .badge {
+      font-size: 0.78rem; color: #cbd5e1; background: var(--panel-2);
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    }
 
     .layout {
-      display: grid; grid-template-columns: 340px 1fr; min-height: calc(100vh - 60px);
+      display: grid; grid-template-columns: 350px 1fr; min-height: calc(100vh - 60px);
     }
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; }
@@ -41,7 +44,10 @@
       background: var(--panel); border-right: 1px solid var(--border); padding: 18px;
       display: flex; flex-direction: column; gap: 16px;
     }
-    .main { padding: 20px; display: flex; flex-direction: column; gap: 18px; max-width: 1200px; width: 100%; margin: 0 auto; }
+    .main {
+      padding: 20px; display: flex; flex-direction: column; gap: 18px;
+      max-width: 1200px; width: 100%; margin: 0 auto;
+    }
 
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
@@ -53,7 +59,9 @@
       width: 100%; background: var(--panel-2); color: var(--text);
       border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 0.9rem;
     }
-    textarea { min-height: 90px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+    textarea {
+      min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem;
+    }
 
     button {
       cursor: pointer; border: none; border-radius: 8px; padding: 10px 14px;
@@ -65,25 +73,32 @@
     .btn-success:hover { background: var(--success-hover); }
     .btn-accent { background: var(--accent); }
     .btn-accent:hover { filter: brightness(1.08); }
-    .btn-ghost { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-ghost {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    }
     .btn-ghost:hover { background: #26354f; }
 
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .info-box {
       background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 12px; font-size: 0.86rem; line-height: 1.45;
+      padding: 10px 12px; font-size: 0.86rem; line-height: 1.5;
     }
 
     .upload-zone {
       border: 2px dashed var(--border); border-radius: 12px; padding: 16px;
       text-align: center; background: var(--panel-2);
     }
-    .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+    .thumbs {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px; margin-top: 12px;
+    }
     .thumb {
       background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
       display: flex; flex-direction: column; gap: 6px;
     }
-    .thumb img { width: 100%; height: 95px; object-fit: cover; border-radius: 6px; background: #0b1120; }
+    .thumb img {
+      width: 100%; height: 95px; object-fit: cover; border-radius: 6px; background: #0b1120;
+    }
     .thumb small { color: var(--muted); font-size: 0.75rem; word-break: break-all; }
 
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
@@ -92,33 +107,43 @@
     .tag {
       display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
     }
-    .tag-rec { background: rgba(37, 99, 235, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
-    .tag-hist { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
-
-    .link-box {
-      display: flex; gap: 8px; align-items: center; margin-top: 10px;
+    .tag-rec {
+      background: rgba(37, 99, 235, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4);
     }
-    .link-box input { flex: 1; font-size: 0.82rem; }
+
+    .link-box { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    .link-box input { flex: 1; min-width: 240px; font-size: 0.82rem; }
 
     /* Visualização do Link Compartilhável (Modo Cliente) */
     .client-preview-wrapper {
       background: #f1f5f9; color: #0f172a; border-radius: 14px; overflow: hidden;
-      border: 1px solid #cbd5e1; max-width: 460px; margin: 0 auto; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      border: 1px solid #cbd5e1; max-width: 460px; margin: 0 auto;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
     }
     .cp-header { background: #1e3a8a; color: #fff; padding: 14px 16px; }
     .cp-header h3 { margin: 0; font-size: 1.05rem; letter-spacing: 0.4px; }
     .cp-header p { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.9; }
     .cp-body { padding: 14px; }
-    .cp-meta { font-size: 0.8rem; line-height: 1.5; background: #fff; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 10px; }
-    .cp-validade { background: #fef3c7; color: #92400e; font-size: 0.78rem; font-weight: 600; padding: 6px 10px; border-radius: 6px; margin-bottom: 10px; text-align: center; }
-    .cp-search { width: 100%; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+    .cp-meta {
+      font-size: 0.8rem; line-height: 1.5; background: #fff; padding: 10px 12px;
+      border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 10px;
+    }
+    .cp-validade {
+      background: #fef3c7; color: #92400e; font-size: 0.78rem; font-weight: 600;
+      padding: 6px 10px; border-radius: 6px; margin-bottom: 10px; text-align: center;
+    }
+    .cp-search {
+      width: 100%; background: #fff; color: #0f172a; border: 1px solid #cbd5e1;
+      border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
+    }
     .cp-item {
-      display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #e2e8f0;
-      border-radius: 10px; padding: 10px; margin-bottom: 10px;
+      display: flex; gap: 10px; align-items: center; background: #fff;
+      border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; margin-bottom: 10px;
     }
     .cp-img {
       width: 54px; height: 54px; border-radius: 8px; background: #e2e8f0;
-      display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; font-weight: 700; color: #334155;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      flex-shrink: 0; font-weight: 700; color: #334155;
     }
     .cp-img img { width: 100%; height: 100%; object-fit: cover; }
     .cp-item-info { flex: 1; min-width: 0; }
@@ -126,15 +151,24 @@
     .cp-item-unit { font-size: 0.78rem; color: #475569; margin-top: 2px; }
     .cp-qty-controls { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
     .cp-qty-btn {
-      width: 28px; height: 28px; padding: 0; border-radius: 6px; background: #e2e8f0; color: #0f172a; font-weight: 700;
+      width: 28px; height: 28px; padding: 0; border-radius: 6px;
+      background: #e2e8f0; color: #0f172a; font-weight: 700;
     }
     .cp-qty-input {
-      width: 44px; text-align: center; padding: 4px; border-radius: 6px; border: 1px solid #cbd5e1;
-      background: #fff; color: #0f172a; font-weight: 700; font-size: 0.85rem;
+      width: 44px; text-align: center; padding: 4px; border-radius: 6px;
+      border: 1px solid #cbd5e1; background: #fff; color: #0f172a;
+      font-weight: 700; font-size: 0.85rem;
     }
-    .cp-sub { text-align: right; font-size: 0.82rem; font-weight: 700; color: #0f172a; min-width: 72px; }
-    .cp-footer { background: #fff; border-top: 1px solid #e2e8f0; padding: 12px 14px; }
-    .cp-total { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 1rem; margin-bottom: 10px; color: #0f172a; }
+    .cp-sub {
+      text-align: right; font-size: 0.82rem; font-weight: 700; color: #0f172a; min-width: 72px;
+    }
+    .cp-footer {
+      background: #fff; border-top: 1px solid #e2e8f0; padding: 12px 14px;
+    }
+    .cp-total {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 800; font-size: 1rem; margin-bottom: 10px; color: #0f172a;
+    }
     .cp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
     .hidden { display: none !important; }
@@ -170,11 +204,15 @@
         <label for="clienteSelect">Escolha o Cliente</label>
         <select id="clienteSelect"></select>
         <div id="clienteInfoBox" class="info-box" style="margin-top:10px;"></div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn-ghost" id="btnSincronizarClientes" style="flex:1;">Sincronizar Clientes</button>
+        </div>
+        <div id="statusClientes" class="status-msg"></div>
       </div>
 
       <div class="card">
         <h3>3. Base de Produtos e Tabelas (JSON)</h3>
-        <label for="jsonBaseInput">Cole/edite produtos, preços por tabela e imagens</label>
+        <label for="jsonBaseInput">Produtos, preços por tabela e imagens</label>
         <textarea id="jsonBaseInput"></textarea>
         <div class="row" style="margin-top:8px;">
           <button class="btn-ghost" id="btnAplicarBase" style="flex:1;">Atualizar Base</button>
@@ -260,7 +298,8 @@
   </div>
 
   <script>
-    // Base inicial de exemplo (substitua ou atualize pelo JSON da sua planilha)
+    const URL_CSV_CLIENTES = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZeLz8IscKCGJ42dd09c66qzNnGLDdBVAp5csuVdJBQ9qdOlxQPVIHz9MFEJMdxNX4VaYsox3hnPl6/pub?gid=1420396875&single=true&output=csv";
+
     const BASE_PADRAO = {
       clientes: [
         {
@@ -285,31 +324,31 @@
           codigo: "20010343",
           descricao: "BAT PALHA SLIGHT EXTRA FINA 20X90G",
           imagem: "",
-          precos: { "423": 98.50, "440": 100.11 }
+          precos: { "423": 98.50, "439": 99.20, "440": 100.11 }
         },
         {
           codigo: "20010341",
           descricao: "BAT PALHA SLIGHT TRADICIONAL 20X100G",
           imagem: "",
-          precos: { "423": 97.90, "440": 100.11 }
+          precos: { "423": 97.90, "439": 98.80, "440": 100.11 }
         },
         {
           codigo: "20010306",
           descricao: "BAT OND CRONY CEBOLA E SALSA 24X35G",
           imagem: "",
-          precos: { "423": 56.80, "440": 58.72 }
+          precos: { "423": 56.80, "439": 57.50, "440": 58.72 }
         },
         {
           codigo: "20010307",
           descricao: "BAT OND CRONY CHURRASCO 24X35G",
           imagem: "",
-          precos: { "423": 56.80, "440": 58.72 }
+          precos: { "423": 56.80, "439": 57.50, "440": 58.72 }
         },
         {
           codigo: "20020488",
           descricao: "SALG MILHO MICOS PRESUNTO 36X41G",
           imagem: "",
-          precos: { "423": 76.94, "440": 78.50 }
+          precos: { "423": 76.94, "439": 77.90, "440": 78.50 }
         }
       ]
     };
@@ -324,7 +363,74 @@
       return (Number(val) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
 
-    function init() {
+    function parseLinhaCSV(linha) {
+      const resultado = [];
+      let atual = "";
+      let entreAspas = false;
+
+      for (let i = 0; i < linha.length; i++) {
+        const ch = linha[i];
+        if (ch === '"') {
+          entreAspas = !entreAspas;
+        } else if (ch === "," && !entreAspas) {
+          resultado.push(atual.trim());
+          atual = "";
+        } else {
+          atual += ch;
+        }
+      }
+      resultado.push(atual.trim());
+      return resultado;
+    }
+
+    async function carregarClientesDoCSV(manual = false) {
+      if (!URL_CSV_CLIENTES) return;
+      if (manual) el("statusClientes").textContent = "Sincronizando clientes...";
+
+      try {
+        const sep = URL_CSV_CLIENTES.includes("?") ? "&" : "?";
+        const resp = await fetch(`${URL_CSV_CLIENTES}${sep}t=${Date.now()}`);
+        if (!resp.ok) throw new Error("Não foi possível carregar o CSV de clientes.");
+
+        const texto = await resp.text();
+        const linhas = texto.split(/\r?\n/).filter((l) => l.trim() !== "");
+
+        const clientesCSV = [];
+        linhas.forEach((linha, idx) => {
+          const cols = parseLinhaCSV(linha);
+          const cnpj = (cols[0] || "").replace(/\D/g, "");
+          const nome = (cols[1] || "").trim();
+          const tabela = (cols[2] || "").trim();
+          const codPag = (cols[3] || "").trim();
+          const descPag = (cols[4] || "").trim();
+
+          if (!cnpj || cnpj === "CNPJ" || !nome || nome === "CLIENTE" || !tabela) return;
+
+          clientesCSV.push({
+            id: String(idx + 1),
+            nome,
+            cnpj,
+            tabela,
+            pagamento: descPag || codPag || "BOLETO",
+            prazo: codPag ? `Cód. ${codPag}` : "A combinar"
+          });
+        });
+
+        if (clientesCSV.length > 0) {
+          baseDados.clientes = clientesCSV;
+          localStorage.setItem("sugestao_base_v1", JSON.stringify(baseDados));
+          el("jsonBaseInput").value = JSON.stringify(baseDados, null, 2);
+          renderClientes();
+          if (sugestaoAtual.length) recalcularPrecosSugestao();
+          el("statusClientes").textContent = `${clientesCSV.length} cliente(s) carregado(s).`;
+        }
+      } catch (err) {
+        console.error("Erro ao sincronizar clientes:", err);
+        el("statusClientes").textContent = "Erro ao atualizar clientes (usando base salva).";
+      }
+    }
+
+    async function init() {
       el("apiKeyInput").value = localStorage.getItem("gemini_api_key_v1") || "";
       el("apiKeyInput").addEventListener("input", (e) => {
         localStorage.setItem("gemini_api_key_v1", e.target.value.trim());
@@ -332,9 +438,10 @@
 
       el("jsonBaseInput").value = JSON.stringify(baseDados, null, 2);
       renderClientes();
-      renderClientOrderApp([]); // renderiza modelo vazio/exemplo inicial
+      renderClientOrderApp([]);
 
-      // Verifica se a página foi aberta com ?dados= na URL (link compartilhado)
+      await carregarClientesDoCSV(false);
+
       const params = new URLSearchParams(window.location.search);
       const dadosUrl = params.get("dados");
       if (dadosUrl) {
@@ -380,6 +487,8 @@
       if (sugestaoAtual.length) recalcularPrecosSugestao();
     });
 
+    el("btnSincronizarClientes").addEventListener("click", () => carregarClientesDoCSV(true));
+
     el("btnAplicarBase").addEventListener("click", () => {
       try {
         const parsed = JSON.parse(el("jsonBaseInput").value);
@@ -389,6 +498,7 @@
         baseDados = parsed;
         localStorage.setItem("sugestao_base_v1", JSON.stringify(baseDados));
         renderClientes();
+        if (sugestaoAtual.length) recalcularPrecosSugestao();
         alert("Base atualizada com sucesso!");
       } catch (e) {
         alert("JSON inválido: " + e.message);
@@ -412,7 +522,6 @@
     });
 
     function calcularSugestaoPorPedidos(pedidos) {
-      // pedidos: [{ data: "2026-10-01", itens: [{ codigo, descricao, qtd }] }]
       if (!pedidos || pedidos.length === 0) return [];
 
       const ordenados = [...pedidos].sort((a, b) => (a.data || "").localeCompare(b.data || ""));
@@ -423,7 +532,6 @@
       const contagemRecorrencia = {};
       const infoItem = {};
 
-      // Conta presença nos pedidos anteriores (e histórico geral)
       anteriores.forEach((ped) => {
         const unicosNoPedido = new Set();
         (ped.itens || []).forEach((item) => {
@@ -437,7 +545,6 @@
         });
       });
 
-      // Prioriza itens recorrentes (>= 2 pedidos anteriores, ou >= 1 se houver apenas 2 pedidos no total) que NÃO estão no último pedido
       const minimoRecorrencia = anteriores.length >= 2 ? 2 : 1;
       const sugeridos = [];
 
@@ -461,7 +568,7 @@
 
     function recalcularPrecosSugestao() {
       const cliente = baseDados.clientes[el("clienteSelect").value] || baseDados.clientes[0];
-      const tabelaCod = cliente?.tabela || "440";
+      const tabelaCod = String(cliente?.tabela || "440").trim();
 
       sugestaoAtual = sugestaoAtual.map((item) => {
         const prod = baseDados.produtos.find((p) => String(p.codigo).trim() === String(item.codigo).trim());
@@ -578,7 +685,6 @@ Retorne APENAS um JSON válido (sem markdown) no formato:
     });
 
     el("btnSimularSugestao").addEventListener("click", () => {
-      // Exemplo: pedidos em datas diferentes; 20010341 e 20010306 são recorrentes e não estão no último pedido (2026-11-15)
       const pedidosSimulados = [
         {
           data: "2026-09-10",
@@ -596,7 +702,7 @@ Retorne APENAS um JSON válido (sem markdown) no formato:
           ]
         },
         {
-          data: "2026-11-15", // Último pedido
+          data: "2026-11-15",
           itens: [
             { codigo: "20010343", descricao: "BAT PALHA SLIGHT EXTRA FINA 20X90G", qtd: 2 },
             { codigo: "20020488", descricao: "SALG MILHO MICOS PRESUNTO 36X41G", qtd: 1 }
