@@ -266,7 +266,7 @@
         </div>
 
         <div id="linkGeradoArea" class="hidden" style="margin-top:14px;">
-          <label>Link editável para compartilhar com o cliente:</label>
+          <label>Link curto editável para compartilhar com o cliente:</label>
           <div class="link-box">
             <input type="text" id="linkCompartilhavel" readonly />
             <button class="btn-primary" id="btnCopiarLink">Copiar Link</button>
@@ -299,6 +299,7 @@
 
   <script>
     const URL_CSV_CLIENTES = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZeLz8IscKCGJ42dd09c66qzNnGLDdBVAp5csuVdJBQ9qdOlxQPVIHz9MFEJMdxNX4VaYsox3hnPl6/pub?gid=1420396875&single=true&output=csv";
+    const URL_WEBAPP_LINKS = "https://script.google.com/macros/s/AKfycbyAKPDDPlZka1wbE8OkaKjB-6krbayTFzvgh8LPJWPlhElquXj53GTGaB68UIplWA/exec";
 
     const BASE_PADRAO = {
       clientes: [
@@ -443,8 +444,25 @@
       await carregarClientesDoCSV(false);
 
       const params = new URLSearchParams(window.location.search);
+      const idCurto = params.get("id");
       const dadosUrl = params.get("dados");
-      if (dadosUrl) {
+
+      if (idCurto && URL_WEBAPP_LINKS) {
+        try {
+          const resp = await fetch(`${URL_WEBAPP_LINKS}?id=${encodeURIComponent(idCurto)}`);
+          const json = await resp.json();
+          if (json.ok && json.payload && Array.isArray(json.payload.itens)) {
+            sugestaoAtual = json.payload.itens;
+            renderClientOrderApp(json.payload.itens, json.payload.cliente, json.payload.validade);
+            el("previewContainer").classList.remove("hidden");
+            el("previewContainer").scrollIntoView({ behavior: "smooth" });
+          } else {
+            alert(json.erro || "Link de sugestão não encontrado.");
+          }
+        } catch (err) {
+          console.error("Erro ao carregar link curto:", err);
+        }
+      } else if (dadosUrl) {
         try {
           const decoded = JSON.parse(decodeURIComponent(escape(atob(dadosUrl))));
           if (decoded && Array.isArray(decoded.itens)) {
@@ -726,13 +744,30 @@ Retorne APENAS um JSON válido (sem markdown) no formato:
       };
     }
 
-    el("btnGerarLink").addEventListener("click", () => {
+    el("btnGerarLink").addEventListener("click", async () => {
       const payload = montarPayloadLink();
-      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
       const baseUrl = window.location.href.split("?")[0];
-      const urlFinal = `${baseUrl}?dados=${encoded}`;
-      el("linkGeradoArea").classList.remove("hidden");
-      el("linkCompartilhavel").value = urlFinal;
+
+      if (!URL_WEBAPP_LINKS) {
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+        el("linkGeradoArea").classList.remove("hidden");
+        el("linkCompartilhavel").value = `${baseUrl}?dados=${encoded}`;
+        return;
+      }
+
+      try {
+        const resp = await fetch(URL_WEBAPP_LINKS, {
+          method: "POST",
+          body: JSON.stringify({ payload })
+        });
+        const data = await resp.json();
+        if (!data.ok || !data.id) throw new Error(data.erro || "Falha ao gerar ID curto.");
+
+        el("linkGeradoArea").classList.remove("hidden");
+        el("linkCompartilhavel").value = `${baseUrl}?id=${data.id}`;
+      } catch (err) {
+        alert("Erro ao gerar link curto: " + err.message);
+      }
     });
 
     el("btnCopiarLink").addEventListener("click", () => {
