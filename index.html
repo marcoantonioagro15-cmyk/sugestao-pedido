@@ -1,322 +1,720 @@
-(() => {
-  // =========================================================================
-  // 1. ESTADO GLOBAL E HELPERS
-  // =========================================================================
-  window.clientes = Array.isArray(window.clientes) ? window.clientes : [];
-  window.clienteSelecionado = window.clienteSelecionado || null;
-  window.imagensPedidos = Array.isArray(window.imagensPedidos) ? window.imagensPedidos : [];
-  window.imagensPedidosSelecionadas = window.imagensPedidos; // Mantém compatibilidade com ambos os nomes
-
-  function normalizarTexto(texto = "") {
-    return texto
-      .toString()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
-  }
-
-  function apenasDigitos(texto = "") {
-    return texto.toString().replace(/\D/g, "");
-  }
-
-  // Fallback seguro caso o seu script já tenha uma função `selecionarCliente` definida
-  function aplicarClienteSelecionado(cliente) {
-    if (!cliente) return;
-    window.clienteSelecionado = cliente;
-
-    if (typeof window.selecionarCliente === "function" && window.selecionarCliente !== aplicarClienteSelecionado) {
-      window.selecionarCliente(cliente);
-      return;
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador de Sugestão de Pedido — IA + Orçamento Editável</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --danger: #dc2626;
+      --radius: 12px;
     }
 
-    const cardCliente =
-      document.getElementById("cardCliente") ||
-      document.getElementById("detalhesCliente") ||
-      document.querySelector(".client-card");
-
-    if (cardCliente) {
-      cardCliente.innerHTML = `
-        <strong>Cliente:</strong> ${cliente.nome || "-"}<br />
-        <strong>CNPJ:</strong> ${cliente.cnpj || "-"}<br />
-        <strong>Tabela Atribuída:</strong> ${cliente.tabela || "-"}<br />
-        <strong>Pagamento / Prazo:</strong> ${cliente.pagamento || cliente.prazo || "Padrão"}
-      `;
+    * {
+      box-sizing: border-box;
     }
 
-    const selectLegado =
-      document.getElementById("selectCliente") ||
-      document.getElementById("escolhaCliente");
-    if (selectLegado && cliente.id !== undefined) {
-      selectLegado.value = String(cliente.id);
-      selectLegado.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-  }
-
-  // Sincroniza a lista caso algum código externo preencha `window.clientes` depois
-  function sincronizarListaClientesSeNecessario(clientesNovos) {
-    if (Array.isArray(clientesNovos)) {
-      window.clientes = clientesNovos;
-    }
-    const inputBusca = document.getElementById("buscaCliente");
-    const listaEl = document.getElementById("listaClientesFiltrados");
-    if (inputBusca && listaEl && document.activeElement === inputBusca) {
-      renderizarClientesFiltrados(inputBusca.value);
-    }
-  }
-  window.atualizarClientesBusca = sincronizarListaClientesSeNecessario;
-
-  // =========================================================================
-  // 2. BUSCA COM LUPA — "ESCOLHA O CLIENTE"
-  // =========================================================================
-  const inputBuscaCliente = document.getElementById("buscaCliente");
-  const listaClientesEl = document.getElementById("listaClientesFiltrados");
-  const btnLimparBusca = document.getElementById("limparBuscaCliente");
-
-  function renderizarClientesFiltrados(termo = "") {
-    if (!listaClientesEl) return;
-
-    const queryTexto = normalizarTexto(termo);
-    const queryDigitos = apenasDigitos(termo);
-    const baseClientes = Array.isArray(window.clientes) ? window.clientes : [];
-
-    if (!baseClientes.length) {
-      listaClientesEl.innerHTML = `<div class="info-box">Nenhum cliente carregado na lista.</div>`;
-      return;
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 14px;
     }
 
-    const filtrados = baseClientes.filter((c) => {
-      const textoAlvo = normalizarTexto(
-        `${c.nome || ""} ${c.razaoSocial || ""} ${c.fantasia || ""} ${c.cnpj || ""} ${c.tabela || ""}`
-      );
-      const matchTexto = !queryTexto || textoAlvo.includes(queryTexto);
-      const cnpjLimpo = apenasDigitos(c.cnpj || "");
-      const matchCnpj = queryDigitos.length >= 3 && cnpjLimpo.includes(queryDigitos);
-      return matchTexto || matchCnpj;
-    });
-
-    if (!filtrados.length) {
-      listaClientesEl.innerHTML = `<div class="info-box">Nenhum cliente encontrado para "${termo}".</div>`;
-      return;
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
-    const limiteExibicao = filtrados.slice(0, 40);
+    .header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
 
-    listaClientesEl.innerHTML = limiteExibicao
-      .map(
-        (c, idx) => `
-          <button type="button" class="client-option" data-index="${idx}">
-            <strong>${c.nome || c.razaoSocial || "Cliente sem nome"}</strong><br />
-            <small>CNPJ: ${c.cnpj || "-"} • Tabela: ${c.tabela || "-"}</small>
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+    }
+
+    .header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="search"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      min-height: 42px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+    }
+
+    /* Busca com lupa do cliente */
+    .client-search-box {
+      position: relative;
+    }
+
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      font-size: 1rem;
+      pointer-events: none;
+    }
+
+    .search-input-wrap input[type="search"] {
+      padding-left: 36px;
+      padding-right: 38px;
+      min-height: 44px;
+    }
+
+    .btn-clear {
+      position: absolute;
+      right: 4px;
+      background: transparent;
+      color: var(--muted);
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+    }
+
+    .client-results {
+      margin-top: 6px;
+      max-height: 230px;
+      overflow-y: auto;
+      border-radius: 8px;
+      background: var(--panel-2);
+    }
+
+    .client-results:empty {
+      display: none;
+    }
+
+    .client-option {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+      border-radius: 0;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      line-height: 1.35;
+      min-height: auto;
+    }
+
+    .client-option:last-child {
+      border-bottom: none;
+    }
+
+    .client-option:hover,
+    .client-option:active {
+      background: rgba(37, 99, 235, 0.25);
+    }
+
+    .info-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    /* Upload de pedidos: Escolher Arquivo + Tirar Foto */
+    .upload-zone {
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: rgba(30, 41, 59, 0.45);
+      text-align: center;
+    }
+
+    .botoes-upload-pedido {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .botoes-upload-pedido button {
+      flex: 1 1 155px;
+      min-height: 44px;
+    }
+
+    .status-arquivos {
+      margin: 10px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .thumbs {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 10px;
+    }
+
+    .thumb {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 85px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    .thumb small {
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Orçamento editável */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 520px;
+      font-size: 0.88rem;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .total-bar {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: #93c5fd;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Gerador de Sugestão de Pedido (IA)</h1>
+      <p>Versão otimizada para celular • Busca rápida por lupa e captura direta pela câmera.</p>
+    </div>
+
+    <!-- 1. Gemini API Key -->
+    <section class="card">
+      <h2>1. Gemini API Key</h2>
+      <label for="apiKeyInput">Chave da API (salva localmente no navegador)</label>
+      <div class="row">
+        <input
+          type="password"
+          id="apiKeyInput"
+          placeholder="Cole sua chave Gemini API aqui..."
+          style="flex: 1 1 240px;"
+        />
+        <button type="button" id="btnSalvarKey" class="btn-ghost">Salvar Chave</button>
+      </div>
+      <p class="status-arquivos">Sem chave, o botão "Simular / Testar Regra" gera uma sugestão de demonstração.</p>
+    </section>
+
+    <!-- 2. Cliente & Tabela de Preço -->
+    <section class="card">
+      <h2>2. Cliente &amp; Tabela de Preço</h2>
+      <div class="client-search-box">
+        <label for="buscaCliente">Escolha o Cliente</label>
+        <div class="search-input-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="buscaCliente"
+            placeholder="Buscar por nome, CNPJ ou tabela..."
+            autocomplete="off"
+          />
+          <button type="button" id="limparBuscaCliente" class="btn-clear" title="Limpar busca">✕</button>
+        </div>
+        <div id="listaClientesFiltrados" class="client-results" role="listbox"></div>
+      </div>
+
+      <div id="cardCliente" class="info-box">
+        Nenhum cliente selecionado. Toque na lupa para pesquisar por nome, CNPJ ou tabela.
+      </div>
+    </section>
+
+    <!-- 3. Observações / Diretrizes -->
+    <section class="card">
+      <h2>3. Observações do Pedido</h2>
+      <label for="observacoesPedido">Instruções para a sugestão (opcional)</label>
+      <textarea
+        id="observacoesPedido"
+        placeholder="Ex.: focar itens de maior giro, manter padrão dos últimos pedidos, destacar lançamentos..."
+      ></textarea>
+    </section>
+
+    <!-- 4. Imagens dos Pedidos Anteriores -->
+    <section class="card">
+      <h2>4. Imagens dos Pedidos Anteriores</h2>
+      <div class="upload-zone">
+        <!-- Opção 1: Abre a câmera traseira direto no celular -->
+        <input
+          type="file"
+          id="inputFotoPedido"
+          accept="image/*"
+          capture="environment"
+          hidden
+        />
+
+        <!-- Opção 2: Abre arquivos / galeria -->
+        <input
+          type="file"
+          id="inputArquivosPedido"
+          accept="image/*"
+          multiple
+          hidden
+        />
+
+        <div class="botoes-upload-pedido">
+          <button type="button" id="btnEscolherArquivoPedido" class="btn-primary">
+            📁 Escolher Arquivo
           </button>
-        `
-      )
-      .join("");
+          <button type="button" id="btnTirarFotoPedido" class="btn-accent">
+            📷 Tirar Foto
+          </button>
+        </div>
 
-    listaClientesEl.querySelectorAll(".client-option").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const escolhido = limiteExibicao[Number(btn.dataset.index)];
-        if (!escolhido) return;
+        <p id="resumoArquivosPedido" class="status-arquivos">
+          Nenhuma imagem selecionada.
+        </p>
 
-        aplicarClienteSelecionado(escolhido);
-        if (inputBuscaCliente) {
-          inputBuscaCliente.value = `${escolhido.nome || escolhido.razaoSocial || ""} — Tabela ${escolhido.tabela || ""}`.trim();
-        }
-        listaClientesEl.innerHTML = "";
-      });
-    });
-  }
+        <div id="listaMiniaturasPedido" class="thumbs"></div>
+      </div>
+    </section>
 
-  if (inputBuscaCliente) {
-    inputBuscaCliente.addEventListener("input", (e) => {
-      renderizarClientesFiltrados(e.target.value);
-    });
+    <!-- 5. Gerar Sugestão & Orçamento Editável -->
+    <section class="card">
+      <h2>5. Gerar Sugestão &amp; Orçamento Editável</h2>
+      <div class="row">
+        <button type="button" id="btnGerarIA" class="btn-primary">✨ Gerar Sugestão com IA</button>
+        <button type="button" id="btnSimularRegra" class="btn-ghost">🧪 Simular / Testar Regra</button>
+        <button type="button" id="btnAdicionarLinha" class="btn-ghost">+ Adicionar Item</button>
+      </div>
 
-    inputBuscaCliente.addEventListener("focus", (e) => {
-      renderizarClientesFiltrados(e.target.value);
-    });
+      <div id="statusGeracao" class="status-msg"></div>
 
-    inputBuscaCliente.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && listaClientesEl) {
-        listaClientesEl.innerHTML = "";
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th style="width: 90px;">Qtd</th>
+              <th style="width: 115px;">Unit. (R$)</th>
+              <th style="width: 115px;">Total (R$)</th>
+              <th style="width: 75px;">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="corpoOrcamento"></tbody>
+        </table>
+      </div>
+
+      <div class="total-bar">
+        <span id="totalItensResumo">0 item(ns)</span>
+        <span id="totalGeralOrcamento">Total: R$ 0,00</span>
+      </div>
+
+      <div class="row" style="margin-top: 12px;">
+        <button type="button" id="btnCopiarResumo" class="btn-accent">📋 Copiar Resumo</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      // =======================================================================
+      // 1. ESTADO GLOBAL E DADOS INICIAIS
+      // =======================================================================
+      const STORAGE_KEY_API = "gemini_api_key_sugestao_pedido";
+
+      // Caso seu script externo já preencha `window.clientes`, ele será respeitado.
+      // Abaixo ficam exemplos iniciais apenas se `window.clientes` estiver vazio.
+      window.clientes = Array.isArray(window.clientes) && window.clientes.length
+        ? window.clientes
+        : [
+            { id: "1", nome: "MERCADINHO LEVE MAIS", cnpj: "47768300000189", tabela: "Tabela 439" },
+            { id: "2", nome: "SM NOVO MIX", cnpj: "24873794000166", tabela: "Tabela 440" },
+            { id: "3", nome: "LIRA DOCES E BEBIDAS", cnpj: "21684573000151", tabela: "Tabela 441" },
+            { id: "4", nome: "EMPORIO CANCUN LTDA", cnpj: "68824573000173", tabela: "Tabela 022" }
+          ];
+
+      window.clienteSelecionado = window.clienteSelecionado || null;
+      window.imagensPedidos = Array.isArray(window.imagensPedidos) ? window.imagensPedidos : [];
+      window.imagensPedidosSelecionadas = window.imagensPedidos;
+
+      function normalizarTexto(texto = "") {
+        return texto
+          .toString()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .trim();
       }
-    });
-  }
 
-  if (btnLimparBusca) {
-    btnLimparBusca.addEventListener("click", () => {
-      window.clienteSelecionado = null;
+      function apenasDigitos(texto = "") {
+        return texto.toString().replace(/\D/g, "");
+      }
+
+      function formatarMoeda(valor = 0) {
+        return Number(valor || 0).toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL"
+        });
+      }
+
+      // =======================================================================
+      // 2. CHAVE GEMINI API
+      // =======================================================================
+      const apiKeyInput = document.getElementById("apiKeyInput");
+      const btnSalvarKey = document.getElementById("btnSalvarKey");
+
+      if (apiKeyInput) {
+        apiKeyInput.value = localStorage.getItem(STORAGE_KEY_API) || "";
+      }
+
+      if (btnSalvarKey && apiKeyInput) {
+        btnSalvarKey.addEventListener("click", () => {
+          localStorage.setItem(STORAGE_KEY_API, apiKeyInput.value.trim());
+          atualizarStatus("Chave da API salva localmente neste navegador.");
+        });
+      }
+
+      // =======================================================================
+      // 3. BUSCA COM LUPA — "ESCOLHA O CLIENTE"
+      // =======================================================================
+      const inputBuscaCliente = document.getElementById("buscaCliente");
+      const listaClientesEl = document.getElementById("listaClientesFiltrados");
+      const btnLimparBusca = document.getElementById("limparBuscaCliente");
+      const cardCliente = document.getElementById("cardCliente");
+
+      function aplicarClienteSelecionado(cliente) {
+        if (!cliente) return;
+        window.clienteSelecionado = cliente;
+
+        if (typeof window.selecionarCliente === "function" && window.selecionarCliente !== aplicarClienteSelecionado) {
+          window.selecionarCliente(cliente);
+        }
+
+        if (cardCliente) {
+          cardCliente.innerHTML = `
+            <strong>Cliente:</strong> ${cliente.nome || cliente.razaoSocial || "-"}<br />
+            <strong>CNPJ:</strong> ${cliente.cnpj || "-"}<br />
+            <strong>Tabela Atribuída:</strong> ${cliente.tabela || "-"}
+          `;
+        }
+      }
+
+      function renderizarClientesFiltrados(termo = "") {
+        if (!listaClientesEl) return;
+
+        const queryTexto = normalizarTexto(termo);
+        const queryDigitos = apenasDigitos(termo);
+        const baseClientes = Array.isArray(window.clientes) ? window.clientes : [];
+
+        if (!baseClientes.length) {
+          listaClientesEl.innerHTML = `<div class="info-box">Nenhum cliente carregado na lista.</div>`;
+          return;
+        }
+
+        const filtrados = baseClientes.filter((c) => {
+          const alvo = normalizarTexto(
+            `${c.nome || ""} ${c.razaoSocial || ""} ${c.fantasia || ""} ${c.cnpj || ""} ${c.tabela || ""}`
+          );
+          const matchTexto = !queryTexto || alvo.includes(queryTexto);
+          const cnpjLimpo = apenasDigitos(c.cnpj || "");
+          const matchCnpj = queryDigitos.length >= 3 && cnpjLimpo.includes(queryDigitos);
+          return matchTexto || matchCnpj;
+        });
+
+        if (!filtrados.length) {
+          listaClientesEl.innerHTML = `<div class="info-box">Nenhum cliente encontrado para "${termo}".</div>`;
+          return;
+        }
+
+        const limiteExibicao = filtrados.slice(0, 40);
+
+        listaClientesEl.innerHTML = limiteExibicao
+          .map(
+            (c, idx) => `
+              <button type="button" class="client-option" data-index="${idx}">
+                <strong>${c.nome || c.razaoSocial || "Cliente sem nome"}</strong><br />
+                <small>CNPJ: ${c.cnpj || "-"} • ${c.tabela || "-"}</small>
+              </button>
+            `
+          )
+          .join("");
+
+        listaClientesEl.querySelectorAll(".client-option").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const escolhido = limiteExibicao[Number(btn.dataset.index)];
+            if (!escolhido) return;
+            aplicarClienteSelecionado(escolhido);
+            if (inputBuscaCliente) {
+              inputBuscaCliente.value = `${escolhido.nome || escolhido.razaoSocial || ""} — ${escolhido.tabela || ""}`.trim();
+            }
+            listaClientesEl.innerHTML = "";
+          });
+        });
+      }
+
+      window.atualizarClientesBusca = function atualizarClientesBusca(clientesNovos) {
+        if (Array.isArray(clientesNovos)) {
+          window.clientes = clientesNovos;
+        }
+        if (inputBuscaCliente && listaClientesEl && document.activeElement === inputBuscaCliente) {
+          renderizarClientesFiltrados(inputBuscaCliente.value);
+        }
+      };
+
       if (inputBuscaCliente) {
-        inputBuscaCliente.value = "";
-        inputBuscaCliente.focus();
+        inputBuscaCliente.addEventListener("input", (e) => renderizarClientesFiltrados(e.target.value));
+        inputBuscaCliente.addEventListener("focus", (e) => renderizarClientesFiltrados(e.target.value));
+        inputBuscaCliente.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && listaClientesEl) {
+            listaClientesEl.innerHTML = "";
+          }
+        });
       }
-      renderizarClientesFiltrados("");
-    });
-  }
 
-  // Fecha a lista suspensa ao clicar fora da área de busca de cliente
-  document.addEventListener("click", (e) => {
-    if (!listaClientesEl) return;
-    const dentroBusca = e.target.closest(".client-search-box");
-    if (!dentroBusca) {
-      listaClientesEl.innerHTML = "";
-    }
-  });
+      if (btnLimparBusca) {
+        btnLimparBusca.addEventListener("click", () => {
+          window.clienteSelecionado = null;
+          if (inputBuscaCliente) {
+            inputBuscaCliente.value = "";
+            inputBuscaCliente.focus();
+          }
+          if (cardCliente) {
+            cardCliente.innerHTML = "Nenhum cliente selecionado. Toque na lupa para pesquisar por nome, CNPJ ou tabela.";
+          }
+          renderizarClientesFiltrados("");
+        });
+      }
 
-  // =========================================================================
-  // 3. IMAGENS DOS PEDIDOS: "ESCOLHER ARQUIVO" + "TIRAR FOTO"
-  // =========================================================================
-  const inputFotoPedido =
-    document.getElementById("inputFotoPedido") ||
-    document.getElementById("inputCameraPedido");
-
-  const inputArquivosPedido =
-    document.getElementById("inputArquivosPedido") ||
-    document.getElementById("inputGaleriaPedido");
-
-  const btnEscolherArquivoPedido =
-    document.getElementById("btnEscolherArquivoPedido") ||
-    document.getElementById("btnEscolherArquivo");
-
-  const btnTirarFotoPedido =
-    document.getElementById("btnTirarFotoPedido") ||
-    document.getElementById("btnTirarFoto");
-
-  const resumoArquivosPedido =
-    document.getElementById("resumoArquivosPedido") ||
-    document.getElementById("statusArquivosPedido");
-
-  const listaMiniaturasPedido =
-    document.getElementById("listaMiniaturasPedido") ||
-    document.getElementById("thumbsPedidos");
-
-  function incluirImagensPedido(listaArquivos) {
-    const imagensValidas = Array.from(listaArquivos || []).filter(
-      (arq) => arq && typeof arq.type === "string" && arq.type.startsWith("image/")
-    );
-    if (!imagensValidas.length) return;
-
-    window.imagensPedidos.push(...imagensValidas);
-    atualizarMiniaturasPedido();
-  }
-
-  function atualizarMiniaturasPedido() {
-    const lista = window.imagensPedidos;
-    const total = lista.length;
-
-    if (resumoArquivosPedido) {
-      resumoArquivosPedido.textContent =
-        total > 0
-          ? `${total} imagem(ns) adicionada(s) (arquivos e/ou fotos).`
-          : "Nenhuma imagem selecionada.";
-    }
-
-    if (!listaMiniaturasPedido) return;
-    listaMiniaturasPedido.innerHTML = "";
-
-    lista.forEach((arq, indice) => {
-      const previewUrl = URL.createObjectURL(arq);
-      const item = document.createElement("div");
-      item.className = "thumb";
-
-      const img = document.createElement("img");
-      img.src = previewUrl;
-      img.alt = `Imagem do pedido ${indice + 1}`;
-
-      const legenda = document.createElement("small");
-      legenda.textContent = arq.name || `foto_pedido_${indice + 1}.jpg`;
-
-      const btnRemover = document.createElement("button");
-      btnRemover.type = "button";
-      btnRemover.className = "btn-ghost";
-      btnRemover.style.padding = "6px 8px";
-      btnRemover.style.fontSize = "0.76rem";
-      btnRemover.textContent = "Remover";
-
-      btnRemover.addEventListener("click", () => {
-        URL.revokeObjectURL(previewUrl);
-        window.imagensPedidos.splice(indice, 1);
-        atualizarMiniaturasPedido();
+      document.addEventListener("click", (e) => {
+        if (!listaClientesEl) return;
+        if (!e.target.closest(".client-search-box")) {
+          listaClientesEl.innerHTML = "";
+        }
       });
 
-      item.appendChild(img);
-      item.appendChild(legenda);
-      item.appendChild(btnRemover);
-      listaMiniaturasPedido.appendChild(item);
-    });
-  }
+      // =======================================================================
+      // 4. IMAGENS DOS PEDIDOS: "ESCOLHER ARQUIVO" + "TIRAR FOTO"
+      // =======================================================================
+      const inputFotoPedido = document.getElementById("inputFotoPedido");
+      const inputArquivosPedido = document.getElementById("inputArquivosPedido");
+      const btnEscolherArquivoPedido = document.getElementById("btnEscolherArquivoPedido");
+      const btnTirarFotoPedido = document.getElementById("btnTirarFotoPedido");
+      const resumoArquivosPedido = document.getElementById("resumoArquivosPedido");
+      const listaMiniaturasPedido = document.getElementById("listaMiniaturasPedido");
 
-  if (btnEscolherArquivoPedido && inputArquivosPedido) {
-    btnEscolherArquivoPedido.addEventListener("click", () => {
-      inputArquivosPedido.click();
-    });
-    inputArquivosPedido.addEventListener("change", (e) => {
-      incluirImagensPedido(e.target.files);
-      e.target.value = "";
-    });
-  }
+      function incluirImagensPedido(listaArquivos) {
+        const imagensValidas = Array.from(listaArquivos || []).filter(
+          (arq) => arq && typeof arq.type === "string" && arq.type.startsWith("image/")
+        );
+        if (!imagensValidas.length) return;
+        window.imagensPedidos.push(...imagensValidas);
+        atualizarMiniaturasPedido();
+      }
 
-  if (btnTirarFotoPedido && inputFotoPedido) {
-    btnTirarFotoPedido.addEventListener("click", () => {
-      inputFotoPedido.click();
-    });
-    inputFotoPedido.addEventListener("change", (e) => {
-      incluirImagensPedido(e.target.files);
-      e.target.value = "";
-    });
-  }
+      function atualizarMiniaturasPedido() {
+        const lista = window.imagensPedidos;
+        const total = lista.length;
 
-  // =========================================================================
-  // 4. CONVERSÃO DE IMAGENS PARA BASE64 (ENVIO À GEMINI API)
-  // =========================================================================
-  async function arquivoParaBase64(file, larguraMaxima = 1280, qualidade = 0.85) {
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > larguraMaxima) {
-          height = Math.round((height * larguraMaxima) / width);
-          width = larguraMaxima;
+        if (resumoArquivosPedido) {
+          resumoArquivosPedido.textContent =
+            total > 0
+              ? `${total} imagem(ns) adicionada(s) (arquivos e/ou fotos).`
+              : "Nenhuma imagem selecionada.";
         }
 
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, width, height);
+        if (!listaMiniaturasPedido) return;
+        listaMiniaturasPedido.innerHTML = "";
 
-        const otimizado = canvas.toDataURL("image/jpeg", qualidade);
-        const base64Limpo = otimizado.split(",")[1] || "";
-        resolve({
-          mimeType: "image/jpeg",
-          data: base64Limpo,
-          nome: file.name || "foto_pedido.jpg"
+        lista.forEach((arq, indice) => {
+          const previewUrl = URL.createObjectURL(arq);
+          const item = document.createElement("div");
+          item.className = "thumb";
+
+          const img = document.createElement("img");
+          img.src = previewUrl;
+          img.alt = `Imagem do pedido ${indice + 1}`;
+
+          const legenda = document.createElement("small");
+          legenda.textContent = arq.name || `foto_pedido_${indice + 1}.jpg`;
+
+          const btnRemover = document.createElement("button");
+          btnRemover.type = "button";
+          btnRemover.className = "btn-ghost";
+          btnRemover.style.padding = "6px 8px";
+          btnRemover.style.fontSize = "0.76rem";
+          btnRemover.style.minHeight = "34px";
+          btnRemover.textContent = "Remover";
+
+          btnRemover.addEventListener("click", () => {
+            URL.revokeObjectURL(previewUrl);
+            window.imagensPedidos.splice(indice, 1);
+            atualizarMiniaturasPedido();
+          });
+
+          item.appendChild(img);
+          item.appendChild(legenda);
+          item.appendChild(btnRemover);
+          listaMiniaturasPedido.appendChild(item);
         });
-      };
-      img.onerror = () => {
-        const base64Limpo = String(dataUrl).split(",")[1] || "";
-        resolve({
-          mimeType: file.type || "image/jpeg",
-          data: base64Limpo,
-          nome: file.name || "foto_pedido.jpg"
+      }
+
+      if (btnEscolherArquivoPedido && inputArquivosPedido) {
+        btnEscolherArquivoPedido.addEventListener("click", () => inputArquivosPedido.click());
+        inputArquivosPedido.addEventListener("change", (e) => {
+          incluirImagensPedido(e.target.files);
+          e.target.value = "";
         });
-      };
-      img.src = dataUrl;
-    });
-  }
+      }
 
-  window.obterImagensPedidosProntas = async function obterImagensPedidosProntas() {
-    const arquivos = Array.isArray(window.imagensPedidos) ? window.imagensPedidos : [];
-    return Promise.all(arquivos.map((arq) => arquivoParaBase64(arq)));
-  };
+      if (btnTirarFotoPedido && inputFotoPedido) {
+        btnTirarFotoPedido.addEventListener("click", () => inputFotoPedido.click());
+        inputFotoPedido.addEventListener("change", (e) => {
+          incluirImagensPedido(e.target.files);
+          e.target.value = "";
+        });
+      }
 
-  // Inicializa o contador/resumo das imagens no carregamento
-  atualizarMiniaturasPedido();
-})();
+      // =======================================================================
+      // 5. CONVERSÃO DE IMAGENS PARA BASE64 (
