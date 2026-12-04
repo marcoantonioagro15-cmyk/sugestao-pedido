@@ -178,10 +178,11 @@
 
     .client-results {
       margin-top: 6px;
-      max-height: 230px;
+      max-height: 240px;
       overflow-y: auto;
       border-radius: 8px;
       background: var(--panel-2);
+      border: 1px solid var(--border);
     }
 
     .client-results:empty {
@@ -463,9 +464,9 @@
       // 1. ESTADO GLOBAL E DADOS INICIAIS
       // =======================================================================
       const STORAGE_KEY_API = "gemini_api_key_sugestao_pedido";
+      // Se tiver a URL do seu Web App de clientes, cole abaixo; senão mantém os exemplos
+      const URL_WEB_APP_CLIENTES = "";
 
-      // Caso seu script externo já preencha `window.clientes`, ele será respeitado.
-      // Abaixo ficam exemplos iniciais apenas se `window.clientes` estiver vazio.
       window.clientes = Array.isArray(window.clientes) && window.clientes.length
         ? window.clientes
         : [
@@ -559,7 +560,7 @@
           );
           const matchTexto = !queryTexto || alvo.includes(queryTexto);
           const cnpjLimpo = apenasDigitos(c.cnpj || "");
-          const matchCnpj = queryDigitos.length >= 3 && cnpjLimpo.includes(queryDigitos);
+          const matchCnpj = queryDigitos.length >= 2 && cnpjLimpo.includes(queryDigitos);
           return matchTexto || matchCnpj;
         });
 
@@ -633,6 +634,31 @@
           listaClientesEl.innerHTML = "";
         }
       });
+
+      if (URL_WEB_APP_CLIENTES) {
+        fetch(`${URL_WEB_APP_CLIENTES}?action=clientes&todos=1`, { cache: "no-store" })
+          .then((resp) => resp.json())
+          .then((data) => {
+            const listaBruta = Array.isArray(data)
+              ? data
+              : Array.isArray(data && data.clientes)
+              ? data.clientes
+              : [];
+            if (listaBruta.length) {
+              window.clientes = listaBruta.map((c, idx) => ({
+                id: String(c.id || idx + 1),
+                nome: String(c.nome || c.cliente || c.razaoSocial || c.razao_social || "").trim(),
+                cnpj: String(c.cnpj || "").trim(),
+                tabela: String(c.tabela || c.tabelaPreco || c.tabela_preco || "").trim()
+              }));
+              window.atualizarClientesBusca(window.clientes);
+              if (cardCliente && !window.clienteSelecionado) {
+                cardCliente.innerHTML = `${window.clientes.length} cliente(s) carregado(s). Toque na lupa para pesquisar por nome, CNPJ ou tabela.`;
+              }
+            }
+          })
+          .catch((err) => console.warn("Não foi possível carregar clientes remotos:", err));
+      }
 
       // =======================================================================
       // 4. IMAGENS DOS PEDIDOS: "ESCOLHER ARQUIVO" + "TIRAR FOTO"
@@ -717,8 +743,7 @@
       }
 
       // =======================================================================
-      // 5. CONVERSÃO DE IMAGENS PARA BASE64 (
-// ENVIO À GEMINI API)
+      // 5. CONVERSÃO DE IMAGENS PARA BASE64 (ENVIO À GEMINI API)
       // =======================================================================
       async function arquivoParaBase64(file, larguraMaxima = 1280, qualidade = 0.85) {
         const dataUrl = await new Promise((resolve, reject) => {
