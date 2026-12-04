@@ -718,3 +718,275 @@
 
       // =======================================================================
       // 5. CONVERSÃO DE IMAGENS PARA BASE64 (
+// ENVIO À GEMINI API)
+      // =======================================================================
+      async function arquivoParaBase64(file, larguraMaxima = 1280, qualidade = 0.85) {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > larguraMaxima) {
+              height = Math.round((height * larguraMaxima) / width);
+              width = larguraMaxima;
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const otimizado = canvas.toDataURL("image/jpeg", qualidade);
+            const base64Limpo = otimizado.split(",")[1] || "";
+            resolve({
+              mimeType: "image/jpeg",
+              data: base64Limpo,
+              nome: file.name || "foto_pedido.jpg"
+            });
+          };
+          img.onerror = () => {
+            const base64Limpo = String(dataUrl).split(",")[1] || "";
+            resolve({
+              mimeType: file.type || "image/jpeg",
+              data: base64Limpo,
+              nome: file.name || "foto_pedido.jpg"
+            });
+          };
+          img.src = dataUrl;
+        });
+      }
+
+      window.obterImagensPedidosProntas = async function obterImagensPedidosProntas() {
+        const arquivos = Array.isArray(window.imagensPedidos) ? window.imagensPedidos : [];
+        return Promise.all(arquivos.map((arq) => arquivoParaBase64(arq)));
+      };
+
+      // =======================================================================
+      // 6. ORÇAMENTO EDITÁVEL + CHAMADA GEMINI / SIMULAÇÃO
+      // =======================================================================
+      const corpoOrcamento = document.getElementById("corpoOrcamento");
+      const totalItensResumo = document.getElementById("totalItensResumo");
+      const totalGeralOrcamento = document.getElementById("totalGeralOrcamento");
+      const statusGeracao = document.getElementById("statusGeracao");
+      const btnGerarIA = document.getElementById("btnGerarIA");
+      const btnSimularRegra = document.getElementById("btnSimularRegra");
+      const btnAdicionarLinha = document.getElementById("btnAdicionarLinha");
+      const btnCopiarResumo = document.getElementById("btnCopiarResumo");
+      const observacoesPedido = document.getElementById("observacoesPedido");
+
+      let itensOrcamento = [];
+
+      function atualizarStatus(msg) {
+        if (statusGeracao) statusGeracao.textContent = msg;
+      }
+
+      function recalcularTotais() {
+        let qtdTotal = 0;
+        let valorTotal = 0;
+
+        itensOrcamento.forEach((item) => {
+          const q = Number(item.qtd) || 0;
+          const u = Number(item.unitario) || 0;
+          qtdTotal += q;
+          valorTotal += q * u;
+        });
+
+        if (totalItensResumo) {
+          totalItensResumo.textContent = `${itensOrcamento.length} linha(s) • ${qtdTotal} un.`;
+        }
+        if (totalGeralOrcamento) {
+          totalGeralOrcamento.textContent = `Total: ${formatarMoeda(valorTotal)}`;
+        }
+      }
+
+      function renderizarOrcamento() {
+        if (!corpoOrcamento) return;
+        corpoOrcamento.innerHTML = "";
+
+        itensOrcamento.forEach((item, idx) => {
+          const subtotal = (Number(item.qtd) || 0) * (Number(item.unitario) || 0);
+          const tr = document.createElement("tr");
+
+          tr.innerHTML = `
+            <td><input type="text" value="${item.produto || ""}" data-campo="produto" data-idx="${idx}" placeholder="Nome do produto" /></td>
+            <td><input type="number" min="0" step="1" value="${item.qtd ?? 1}" data-campo="qtd" data-idx="${idx}" /></td>
+            <td><input type="number" min="0" step="0.01" value="${item.unitario ?? 0}" data-campo="unitario" data-idx="${idx}" /></td>
+            <td data-subtotal="${idx}">${formatarMoeda(subtotal)}</td>
+            <td><button type="button" class="btn-danger" data-del="${idx}" style="padding: 6px 10px; min-height: 36px;">✕</button></td>
+          `;
+
+          tr.querySelectorAll("input").forEach((inp) => {
+            inp.addEventListener("input", (e) => {
+              const i = Number(e.target.dataset.idx);
+              const campo = e.target.dataset.campo;
+              if (campo === "produto") {
+                itensOrcamento[i].produto = e.target.value;
+              } else if (campo === "qtd") {
+                itensOrcamento[i].qtd = Number(e.target.value) || 0;
+              } else if (campo === "unitario") {
+                itensOrcamento[i].unitario = Number(e.target.value) || 0;
+              }
+              const novoSub = (Number(itensOrcamento[i].qtd) || 0) * (Number(itensOrcamento[i].unitario) || 0);
+              const celSub = corpoOrcamento.querySelector(`[data-subtotal="${i}"]`);
+              if (celSub) celSub.textContent = formatarMoeda(novoSub);
+              recalcularTotais();
+            });
+          });
+
+          tr.querySelector("[data-del]").addEventListener("click", () => {
+            itensOrcamento.splice(idx, 1);
+            renderizarOrcamento();
+          });
+
+          corpoOrcamento.appendChild(tr);
+        });
+
+        recalcularTotais();
+      }
+
+      function gerarSugestaoSimulada() {
+        const cliente = window.clienteSelecionado;
+        const qtdFotos = window.imagensPedidos.length;
+        itensOrcamento = [
+          { produto: "Item Sugerido 01 (Base Giro)", qtd: 12, unitario: 18.5 },
+          { produto: "Item Sugerido 02 (Reposição)", qtd: 10, unitario: 24.0 },
+          { produto: "Item Sugerido 03 (Complemento)", qtd: 6, unitario: 14.9 }
+        ];
+        renderizarOrcamento();
+        atualizarStatus(
+          `Sugestão simulada para ${cliente ? cliente.nome : "cliente padrão"} com ${qtdFotos} imagem(ns) anexada(s).`
+        );
+      }
+
+      async function gerarSugestaoComGemini() {
+        const chave = (apiKeyInput && apiKeyInput.value.trim()) || localStorage.getItem(STORAGE_KEY_API) || "";
+        if (!chave) {
+          atualizarStatus("Informe a Gemini API Key na seção 1 ou use 'Simular / Testar Regra'.");
+          return;
+        }
+
+        btnGerarIA.disabled = true;
+        atualizarStatus("Preparando imagens e consultando a Gemini API...");
+
+        try {
+          const imagensProntas = await window.obterImagensPedidosProntas();
+          const cliente = window.clienteSelecionado;
+          const obs = observacoesPedido ? observacoesPedido.value.trim() : "";
+
+          const promptTexto = `
+Você é um assistente comercial para sugestão de pedido no varejo.
+Cliente selecionado: ${cliente ? `${cliente.nome} (CNPJ: ${cliente.cnpj || "-"}, ${cliente.tabela || "-"})` : "Não informado"}.
+Observações do vendedor: ${obs || "Nenhuma"}.
+Quantidade de imagens de pedidos anteriores anexadas: ${imagensProntas.length}.
+
+Retorne SOMENTE um JSON válido no formato:
+{
+  "itens": [
+    { "produto": "Nome do item", "qtd": 10, "unitario": 15.0 }
+  ]
+}
+`.trim();
+
+          const parts = [{ text: promptTexto }];
+          imagensProntas.forEach((img) => {
+            parts.push({
+              inlineData: {
+                mimeType: img.mimeType,
+                data: img.data
+              }
+            });
+          });
+
+          const resposta = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(chave)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ role: "user", parts }]
+              })
+            }
+          );
+
+          const dados = await resposta.json();
+          if (!resposta.ok) {
+            throw new Error(dados?.error?.message || `Erro HTTP ${resposta.status}`);
+          }
+
+          const textoResposta =
+            dados?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+          const jsonLimpo = textoResposta.replace(/```json|```/gi, "").trim();
+          const parsed = JSON.parse(jsonLimpo);
+
+          if (Array.isArray(parsed.itens) && parsed.itens.length) {
+            itensOrcamento = parsed.itens.map((it) => ({
+              produto: String(it.produto || "Item"),
+              qtd: Number(it.qtd) || 1,
+              unitario: Number(it.unitario) || 0
+            }));
+            renderizarOrcamento();
+            atualizarStatus(`Sugestão gerada com IA (${itensOrcamento.length} item(ns)).`);
+          } else {
+            throw new Error("A resposta da IA não retornou itens válidos.");
+          }
+        } catch (err) {
+          atualizarStatus(`Falha ao gerar com IA: ${err.message}`);
+        } finally {
+          btnGerarIA.disabled = false;
+        }
+      }
+
+      if (btnAdicionarLinha) {
+        btnAdicionarLinha.addEventListener("click", () => {
+          itensOrcamento.push({ produto: "", qtd: 1, unitario: 0 });
+          renderizarOrcamento();
+        });
+      }
+
+      if (btnSimularRegra) {
+        btnSimularRegra.addEventListener("click", gerarSugestaoSimulada);
+      }
+
+      if (btnGerarIA) {
+        btnGerarIA.addEventListener("click", gerarSugestaoComGemini);
+      }
+
+      if (btnCopiarResumo) {
+        btnCopiarResumo.addEventListener("click", async () => {
+          const cliente = window.clienteSelecionado;
+          const linhas = itensOrcamento.map((it) => {
+            const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
+            return `- ${it.produto || "Item"} | Qtd: ${it.qtd} | Unit: ${formatarMoeda(it.unitario)} | Sub: ${formatarMoeda(sub)}`;
+          });
+          const total = itensOrcamento.reduce(
+            (acc, it) => acc + (Number(it.qtd) || 0) * (Number(it.unitario) || 0),
+            0
+          );
+          const texto = [
+            `Cliente: ${cliente ? `${cliente.nome} (${cliente.tabela || "-"})` : "Não selecionado"}`,
+            ...linhas,
+            `Total: ${formatarMoeda(total)}`
+          ].join("\n");
+
+          try {
+            await navigator.clipboard.writeText(texto);
+            atualizarStatus("Resumo do orçamento copiado para a área de transferência.");
+          } catch {
+            atualizarStatus("Não foi possível copiar automaticamente neste navegador.");
+          }
+        });
+      }
+
+      atualizarMiniaturasPedido();
+      renderizarOrcamento();
+    })();
+  </script>
+</body>
+</html>
