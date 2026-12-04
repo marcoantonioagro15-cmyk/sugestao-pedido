@@ -547,7 +547,7 @@
         <section class="card">
           <h2>3. Observações do Pedido</h2>
           <label for="observacoesPedido">Instruções para a sugestão (opcional)</label>
-          <textarea id="observacoesPedido" placeholder="Ex.: focar itens de maior giro, manter padrão dos últimos pedidos..."></textarea>
+          <textarea id="observacoesPedido" placeholder="Ex.: focar produtos recorrentes e itens que não estão no pedido recente..."></textarea>
         </section>
 
         <section class="card">
@@ -909,10 +909,40 @@
           atualizarStatus("Salve a Gemini API Key na seção 1 ou use 'Simular por Código'.");
           return;
         }
+        if (!window.imagensPedidos.length) {
+          atualizarStatus("Adicione pelo menos 1 imagem de pedido anterior na seção 4.");
+          return;
+        }
 
         const btnIA = document.getElementById("btnGerarIA");
         btnIA.disabled = true;
-        atualizarStatus("Extraindo códigos das imagens e vinculando preços e imagens da planilha...");
+        atualizarStatus("Analisando recorrência e itens ausentes no pedido recente...");
+
+        async function chamarGeminiComRetry(modelos, bodyPayload) {
+          let ultimoErro = "";
+          for (const modelo of modelos) {
+            for (let tentativa = 1; tentativa <= 2; tentativa++) {
+              const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(chave)}`;
+              const resp = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(bodyPayload)
+              });
+              const dados = await resp.json();
+              if (resp.ok) {
+                return { dados, modeloUsado: modelo };
+              }
+              ultimoErro = dados?.error?.message || `HTTP ${resp.status}`;
+              const sobrecarregado = /high demand|overloaded|unavailable|quota|429|503/i.test(ultimoErro);
+              if (!sobrecarregado) {
+                throw new Error(ultimoErro);
+              }
+              atualizarStatus(`Modelo ${modelo} com alta demanda (tentativa ${tentativa}/2)... aguardando e tentando novamente.`);
+              await new Promise((r) => setTimeout(r, 1400 * tentativa));
+            }
+          }
+          throw new Error(ultimoErro || "Modelos temporariamente indisponíveis.");
+        }
 
         try {
           const imgs = await window.obterImagensPedidosProntas();
@@ -921,28 +951,34 @@
           const obs = document.getElementById("observacoesPedido").value.trim();
 
           const prompt = `
-Analise as imagens de pedidos anteriores e extraia APENAS o código numérico do produto (ID_PRODUTO), a quantidade (qtd) e se o pedido indica caixa ("CX") ou unidade ("UN").
-Não use nomes para definir preço e não retorne preços da imagem. Observações: ${obs || "Nenhuma"}.
-Responda SOMENTE com JSON válido:
-{ "itens": [ { "codigo": "20020332", "qtd": 2, "tipoPreco": "CX" } ] }
+Você é um assistente comercial especializado em sugestão de reposição para o varejo.
+Você receberá ${imgs.length} imagem(ns) de pedidos/históricos anteriores (identifique datas/cabeçalhos visíveis quando existirem para saber qual é o pedido mais recente).
+
+Monte uma SUGESTÃO ESTRATÉGICA seguindo obrigatoriamente estas regras:
+1. PRODUTOS RECORRENTES: Priorize produtos (códigos) que aparecem repetidamente em vários pedidos anteriores.
+2. FORA DO PEDIDO RECENTE: Inclua também produtos recorrentes ou relevantes do histórico que NÃO estão presentes no pedido mais recente.
+3. NÃO COPIAR TUDO: Não devolva todas as linhas do pedido inteiro de forma indiscriminada; selecione apenas os recorrentes e/ou os ausentes no pedido recente.
+4. QUANTIDADE (qtd): Sugira quantidade coerente com o histórico (mínimo 1).
+5. TIPO DE PREÇO (tipoPreco): Use "UN" apenas quando a unidade for unidade ("UN"); caso contrário use "CX" (para "CX", "FD", etc.).
+
+Observações do vendedor: ${obs || "Priorizar recorrentes em todos os pedidos e itens ausentes no pedido mais recente."}.
+
+Responda SOMENTE com JSON válido no formato:
+{ "itens": [ { "codigo": "20040175", "qtd": 2, "tipoPreco": "CX" } ] }
 `.trim();
 
           const parts = [{ text: prompt }];
           imgs.forEach((im) => parts.push({ inlineData: { mimeType: im.mimeType, data: im.data } }));
 
-          const resp = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(chave)}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ contents: [{ role: "user", parts }] })
-            }
+          const { dados, modeloUsado } = await chamarGeminiComRetry(
+            ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+            { contents: [{ role: "user", parts }] }
           );
-          const dados = await resp.json();
-          if (!resp.ok) throw new Error(dados?.error?.message || `HTTP ${resp.status}`);
 
           const txt = dados?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-          const parsed = JSON.parse(txt.replace(/```json|```/gi, "").trim());
+          const jsonMatch = txt.match(/\{[\s\S]*\}/);
+          const jsonLimpo = jsonMatch ? jsonMatch[0] : txt.replace(/```json|```/gi, "").trim();
+          const parsed = JSON.parse(jsonLimpo);
 
           if (!Array.isArray(parsed.itens) || !parsed.itens.length) {
             throw new Error("A IA não retornou códigos de itens.");
@@ -956,7 +992,7 @@ Responda SOMENTE com JSON válido:
               codigo: codLimpo,
               produto: `Código ${codLimpo || "-"} (não encontrado na tabela)`,
               tipoPreco: tipo,
-              qtd: Number(it.qtd) || 1,
+              qtd: Math.max(1, Math.round(Number(it.qtd) || 1)),
               unitario: 0,
               imagem: ""
             };
@@ -970,8 +1006,8 @@ Responda SOMENTE com JSON válido:
           renderizarOrcamento();
           atualizarStatus(
             semCodigoNaTabela > 0
-              ? `Sugestão gerada (${itensOrcamento.length} item(ns)); ${semCodigoNaTabela} código(s) não localizado(s) exatamente.`
-              : `Sugestão gerada (${itensOrcamento.length} item(ns)) com preços e imagens carregados.`
+              ? `Sugestão gerada via ${modeloUsado} (${itensOrcamento.length} item(ns)); ${semCodigoNaTabela} código(s) não localizado(s) na tabela.`
+              : `Sugestão gerada via ${modeloUsado} (${itensOrcamento.length} item(ns)) com preços e imagens carregados.`
           );
         } catch (err) {
           atualizarStatus(`Erro: ${err.message}`);
