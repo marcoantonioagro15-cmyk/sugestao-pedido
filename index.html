@@ -101,6 +101,7 @@
     .btn-accent { background: var(--accent); }
     .btn-accent:hover { background: var(--accent-hover); }
     .btn-ghost { background: var(--panel-2); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: #273549; }
     .btn-danger { background: var(--danger); }
 
     .client-search-box { position: relative; }
@@ -183,6 +184,13 @@
     table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: 0.88rem; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: middle; }
     th { color: var(--muted); font-size: 0.8rem; }
+
+    .motivo-item {
+      margin-top: 5px;
+      font-size: 0.78rem;
+      color: #93c5fd;
+      line-height: 1.3;
+    }
 
     .prod-img-mini {
       width: 48px;
@@ -570,6 +578,7 @@
             <button type="button" id="btnGerarIA" class="btn-primary">✨ Gerar Sugestão com IA</button>
             <button type="button" id="btnSimularRegra" class="btn-ghost">🧪 Simular por Código</button>
             <button type="button" id="btnAdicionarLinha" class="btn-ghost">+ Adicionar por Código</button>
+            <button type="button" id="btnLimparSugestao" class="btn-ghost">🗑️ Limpar Sugestão</button>
           </div>
 
           <div id="statusGeracao" class="status-msg"></div>
@@ -628,6 +637,14 @@
 
       function atualizarStatus(msg) {
         statusGeracao.textContent = msg;
+      }
+
+      function escaparHtml(str = "") {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
       }
 
       function sincronizarItemPeloCodigo(item, codTabelaCliente) {
@@ -816,11 +833,18 @@
         itensOrcamento.forEach((it, idx) => {
           const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
           const srcImg = resolverImagemPorCodigo(it) || IMG_FALLBACK;
+          const motivoHtml = it.motivo
+            ? `<div class="motivo-item">💡 ${escaparHtml(it.motivo)}</div>`
+            : "";
+
           const tr = document.createElement("tr");
           tr.innerHTML = `
             <td><img class="prod-img-mini" data-img="${idx}" src="${srcImg}" alt="${it.produto || "Produto"}" onerror="this.src='${IMG_FALLBACK}'" /></td>
             <td><input type="text" value="${it.codigo || ""}" data-c="codigo" data-i="${idx}" placeholder="Código" /></td>
-            <td><input type="text" value="${it.produto || ""}" data-c="produto" data-i="${idx}" readonly /></td>
+            <td>
+              <input type="text" value="${it.produto || ""}" data-c="produto" data-i="${idx}" readonly />
+              ${motivoHtml}
+            </td>
             <td>
               <select data-c="tipoPreco" data-i="${idx}">
                 <option value="CX" ${(it.tipoPreco || "CX") === "CX" ? "selected" : ""}>CX</option>
@@ -875,8 +899,16 @@
       }
 
       document.getElementById("btnAdicionarLinha").addEventListener("click", () => {
-        itensOrcamento.push({ codigo: "", produto: "", tipoPreco: "CX", qtd: 1, unitario: 0, imagem: "" });
+        itensOrcamento.push({ codigo: "", produto: "", tipoPreco: "CX", qtd: 1, unitario: 0, imagem: "", motivo: "Adicionado manualmente" });
         renderizarOrcamento();
+      });
+
+      document.getElementById("btnLimparSugestao").addEventListener("click", () => {
+        itensOrcamento = [];
+        boxLinkCurto.style.display = "none";
+        boxLinkCurto.innerHTML = "";
+        renderizarOrcamento();
+        atualizarStatus("Sugestão limpa.");
       });
 
       document.getElementById("btnSimularRegra").addEventListener("click", () => {
@@ -885,22 +917,23 @@
         const amostra = (base.length ? base : window.produtosTabela).slice(0, 3);
 
         if (amostra.length) {
-          itensOrcamento = amostra.map((p) => ({
+          itensOrcamento = amostra.map((p, idx) => ({
             codigo: apenasCodigo(p.idProduto),
             produto: p.nome,
             tipoPreco: "CX",
             qtd: 2,
             unitario: Number(p.precoCx || p.precoUn || 0),
-            imagem: p.imagem || ""
+            imagem: p.imagem || "",
+            motivo: idx === 0 ? "Recorrente nos pedidos anteriores" : "Oportunidade / ausente no pedido recente"
           }));
         } else {
           itensOrcamento = [
-            { codigo: "20020332", produto: "SALG MILHO ANELITOS CEBOLA 32X41G", tipoPreco: "CX", qtd: 2, unitario: 82.45, imagem: "" },
-            { codigo: "20020487", produto: "SALG MILHO MICOS GALINHA 36X41G", tipoPreco: "CX", qtd: 3, unitario: 77.54, imagem: "" }
+            { codigo: "20020332", produto: "SALG MILHO ANELITOS CEBOLA 32X41G", tipoPreco: "CX", qtd: 2, unitario: 82.45, imagem: "", motivo: "Recorrente nos pedidos anteriores" },
+            { codigo: "20020487", produto: "SALG MILHO MICOS GALINHA 36X41G", tipoPreco: "CX", qtd: 3, unitario: 77.54, imagem: "", motivo: "Ausente no pedido mais recente" }
           ];
         }
         renderizarOrcamento();
-        atualizarStatus("Sugestão carregada por código com imagens de FILTRO (B5:B).");
+        atualizarStatus("Sugestão simulada por código com justificativa.");
       });
 
       document.getElementById("btnGerarIA").addEventListener("click", async () => {
@@ -960,11 +993,12 @@ Monte uma SUGESTÃO ESTRATÉGICA seguindo obrigatoriamente estas regras:
 3. NÃO COPIAR TUDO: Não devolva todas as linhas do pedido inteiro de forma indiscriminada; selecione apenas os recorrentes e/ou os ausentes no pedido recente.
 4. QUANTIDADE (qtd): Sugira quantidade coerente com o histórico (mínimo 1).
 5. TIPO DE PREÇO (tipoPreco): Use "UN" apenas quando a unidade for unidade ("UN"); caso contrário use "CX" (para "CX", "FD", etc.).
+6. MOTIVO (motivo): Escreva uma explicação curta e direta (até 8 palavras) do motivo da escolha (ex.: "Recorrente em vários pedidos" ou "Ausente no pedido mais recente").
 
 Observações do vendedor: ${obs || "Priorizar recorrentes em todos os pedidos e itens ausentes no pedido mais recente."}.
 
 Responda SOMENTE com JSON válido no formato:
-{ "itens": [ { "codigo": "20040175", "qtd": 2, "tipoPreco": "CX" } ] }
+{ "itens": [ { "codigo": "20040175", "qtd": 2, "tipoPreco": "CX", "motivo": "Recorrente em vários pedidos" } ] }
 `.trim();
 
           const parts = [{ text: prompt }];
@@ -994,7 +1028,8 @@ Responda SOMENTE com JSON válido no formato:
               tipoPreco: tipo,
               qtd: Math.max(1, Math.round(Number(it.qtd) || 1)),
               unitario: 0,
-              imagem: ""
+              imagem: "",
+              motivo: String(it.motivo || "").trim()
             };
             const validado = sincronizarItemPeloCodigo(itemBase, codTab);
             if (!buscarItemPorCodigoNaTabela(codLimpo, codTab, tipo)) {
@@ -1007,7 +1042,7 @@ Responda SOMENTE com JSON válido no formato:
           atualizarStatus(
             semCodigoNaTabela > 0
               ? `Sugestão gerada via ${modeloUsado} (${itensOrcamento.length} item(ns)); ${semCodigoNaTabela} código(s) não localizado(s) na tabela.`
-              : `Sugestão gerada via ${modeloUsado} (${itensOrcamento.length} item(ns)) com preços e imagens carregados.`
+              : `Sugestão gerada via ${modeloUsado} (${itensOrcamento.length} item(ns)) com motivos, preços e imagens carregados.`
           );
         } catch (err) {
           atualizarStatus(`Erro: ${err.message}`);
@@ -1081,7 +1116,8 @@ Responda SOMENTE com JSON válido no formato:
         const cli = window.clienteSelecionado;
         const linhas = itensOrcamento.map((it) => {
           const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
-          return `- [${it.codigo || "-"}] ${it.produto} (${it.tipoPreco || "CX"}) | Qtd: ${it.qtd} | Tab: ${moeda(it.unitario)} | Sub: ${moeda(sub)}`;
+          const mot = it.motivo ? ` (${it.motivo})` : "";
+          return `- [${it.codigo || "-"}] ${it.produto}${mot} (${it.tipoPreco || "CX"}) | Qtd: ${it.qtd} | Tab: ${moeda(it.unitario)} | Sub: ${moeda(sub)}`;
         });
         const total = itensOrcamento.reduce((a, b) => a + (Number(b.qtd) || 0) * (Number(b.unitario) || 0), 0);
         const texto = [
