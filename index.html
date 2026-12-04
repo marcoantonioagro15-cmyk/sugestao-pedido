@@ -279,7 +279,7 @@
   <script>
     (() => {
       const STORAGE_KEY_API = "gemini_api_key_sugestao_pedido";
-      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbwHCuH_l7SZyQcXAlQxX-AD8ME5ayCGIxyRQH_PLhKO_TK9qD6tTzx5ZQvZ2LAvkaM/exec";
+      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbwPVWKn3_OPsLfhnXIZ_ptcYkSybXPaxIcVultCgPsHseWkV3Nex9nXV4k4iEhXL0U/exec";
       const WHATSAPP_VENDEDOR = "5562999678523";
       const IMG_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(
         `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#e2e8f0"/><path d="M22 18h20l3 6v22a2 2 0 0 1-2 2H21a2 2 0 0 1-2-2V24l3-6z" fill="#64748b"/><circle cx="32" cy="34" r="6" fill="#f8fafc"/></svg>`
@@ -549,9 +549,36 @@
               });
             });
 
-            document.getElementById("btnConfirmarPedidoCliente").addEventListener("click", () => {
-              document.getElementById("msgClienteConfirmacao").textContent =
-                `Pedido confirmado (${moeda(calcularTotal())}). Clique em "Enviar WhatsApp" para encaminhar.`;
+            document.getElementById("btnConfirmarPedidoCliente").addEventListener("click", async () => {
+              const btnConf = document.getElementById("btnConfirmarPedidoCliente");
+              const msgEl = document.getElementById("msgClienteConfirmacao");
+              btnConf.disabled = true;
+              msgEl.textContent = "Salvando pedido confirmado na pasta 2 SUGESTÃO EDITÁVEL...";
+
+              try {
+                const itensAtivos = itens.filter((it) => (Number(it.qtd) || 0) > 0);
+                const resp = await fetch(URL_WEB_APP, {
+                  method: "POST",
+                  headers: { "Content-Type": "text/plain;charset=utf-8" },
+                  body: JSON.stringify({
+                    acao: "confirmarPedido",
+                    pedidoId: idPedidoCliente,
+                    cliente: cli,
+                    itens: itensAtivos,
+                    total: calcularTotal()
+                  })
+                });
+                const data = await resp.json();
+                if (!data || !data.ok) throw new Error(data?.erro || "Falha ao salvar no Drive.");
+
+                msgEl.textContent =
+                  `Pedido confirmado (${moeda(calcularTotal())}) e salvo na pasta "2 SUGESTÃO EDITÁVEL". Agora clique em "Enviar WhatsApp".`;
+              } catch (err) {
+                msgEl.textContent =
+                  `Pedido confirmado (${moeda(calcularTotal())}). Não foi possível gravar no Drive agora (${err.message}); você ainda pode usar "Enviar WhatsApp".`;
+              } finally {
+                btnConf.disabled = false;
+              }
             });
 
             document.getElementById("btnEnviarZapCliente").addEventListener("click", () => {
