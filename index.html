@@ -101,7 +101,6 @@
     .btn-accent { background: var(--accent); }
     .btn-accent:hover { background: var(--accent-hover); }
     .btn-ghost { background: var(--panel-2); border: 1px solid var(--border); }
-    .btn-ghost:hover { background: #273549; }
     .btn-danger { background: var(--danger); }
 
     .client-search-box { position: relative; }
@@ -184,13 +183,6 @@
     table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: 0.88rem; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: middle; }
     th { color: var(--muted); font-size: 0.8rem; }
-
-    .motivo-item {
-      margin-top: 5px;
-      font-size: 0.78rem;
-      color: #93c5fd;
-      line-height: 1.3;
-    }
 
     .prod-img-mini {
       width: 48px;
@@ -279,8 +271,7 @@
   <script>
     (() => {
       const STORAGE_KEY_API = "gemini_api_key_sugestao_pedido";
-      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbwHCuH_l7SZyQcXAlQxX-AD8ME5ayCGIxyRQH_PLhKO_TK9qD6tTzx5ZQvZ2LAvkaM/exec";
-      const PEDIDO_MINIMO_VALOR = 200;
+      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbw9n2z2LvY4npSpD0SyK77ki4YwvfTJOYZqBPkzw_M5c3t2vIMG9SdI0uD_4SuBeyA/exec";
       const IMG_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(
         `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#e2e8f0"/><path d="M22 18h20l3 6v22a2 2 0 0 1-2 2H21a2 2 0 0 1-2-2V24l3-6z" fill="#64748b"/><circle cx="32" cy="34" r="6" fill="#f8fafc"/></svg>`
       );
@@ -319,44 +310,6 @@
         });
       }
 
-      function escaparHtml(str = "") {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      }
-
-      function extrairIdDrive(url = "") {
-        const s = String(url || "").trim();
-        const m = s.match(/\/d\/([a-zA-Z0-9_-]+)/) || s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-        return m && m[1] ? m[1] : "";
-      }
-
-      function normalizarUrlImagem(url = "") {
-        const s = String(url || "").trim();
-        if (!s) return "";
-        const idDrive = extrairIdDrive(s);
-        if (idDrive) {
-          return `https://lh3.googleusercontent.com/d/${idDrive}=s400`;
-        }
-        return s;
-      }
-
-      function criarHandlerErroImagem(urlOriginal = "") {
-        const idDrive = extrairIdDrive(urlOriginal);
-        const urlUc = idDrive ? `https://drive.google.com/uc?export=view&id=${idDrive}` : "";
-        return `
-          if (!this.dataset.tentouUc && "${urlUc}") {
-            this.dataset.tentouUc = "1";
-            this.src = "${urlUc}";
-          } else {
-            this.onerror = null;
-            this.src = "${IMG_FALLBACK}";
-          }
-        `.replace(/\s+/g, " ").trim();
-      }
-
       function buscarItemPorCodigoNaTabela(codigoProduto, codTabelaCliente, tipoPreco = "CX") {
         const codProdLimpo = apenasCodigo(codigoProduto);
         if (!codProdLimpo) return null;
@@ -372,7 +325,6 @@
           : null;
 
         const registro = exatoTabela || porCodigo[0];
-        const registroComImagem = porCodigo.find((p) => p.imagem) || registro;
         const precoEscolhido =
           String(tipoPreco).toUpperCase() === "UN"
             ? Number(registro.precoUn || 0)
@@ -382,61 +334,17 @@
           codigo: codProdLimpo,
           nome: registro.nome || `Código ${codProdLimpo}`,
           preco: precoEscolhido,
-          imagem: registroComImagem.imagem || ""
+          imagem: registro.imagem || ""
         };
-      }
-
-      function resolverImagemPorCodigo(item) {
-        const bruto = (item && item.imagem) ? item.imagem : (() => {
-          const cod = apenasCodigo(item && item.codigo);
-          if (!cod || !Array.isArray(window.produtosTabela)) return "";
-          const match = window.produtosTabela.find((p) => apenasCodigo(p.idProduto) === cod && p.imagem);
-          return (match && match.imagem) ? match.imagem : "";
-        })();
-        return normalizarUrlImagem(bruto);
-      }
-
-      function garantirPedidoMinimo(listaItens, valorMinimo = PEDIDO_MINIMO_VALOR) {
-        const itens = Array.isArray(listaItens) ? listaItens.map((x) => ({ ...x })) : [];
-        const validos = itens.filter((it) => (Number(it.unitario) || 0) > 0);
-        if (!validos.length) return { itens, ajustado: false };
-
-        let totalAtual = itens.reduce((acc, it) => acc + (Number(it.qtd) || 0) * (Number(it.unitario) || 0), 0);
-        if (totalAtual > valorMinimo) {
-          return { itens, ajustado: false };
-        }
-
-        let ajustado = false;
-        let idx = 0;
-        let guard = 0;
-
-        while (totalAtual <= valorMinimo && guard < 500) {
-          const alvo = validos[idx % validos.length];
-          const refOriginal = itens.find((x) => x === alvo);
-          if (refOriginal) {
-            refOriginal.qtd = (Number(refOriginal.qtd) || 0) + 1;
-            totalAtual += Number(refOriginal.unitario) || 0;
-            ajustado = true;
-          }
-          idx++;
-          guard++;
-        }
-
-        return { itens, ajustado };
       }
 
       if (idPedidoCliente) {
         const root = document.getElementById("appRoot");
         root.innerHTML = `<div class="card">Carregando sugestão de pedido...</div>`;
 
-        Promise.all([
-          fetch(`${URL_WEB_APP}?id=${encodeURIComponent(idPedidoCliente)}`, { cache: "no-store" }).then((r) => r.json()),
-          fetch(`${URL_WEB_APP}?action=tabelas`, { cache: "no-store" }).then((r) => r.json()).catch(() => null)
-        ])
-          .then(([res, resTab]) => {
-            if (resTab && resTab.ok && Array.isArray(resTab.produtos)) {
-              window.produtosTabela = resTab.produtos;
-            }
+        fetch(`${URL_WEB_APP}?id=${encodeURIComponent(idPedidoCliente)}`, { cache: "no-store" })
+          .then((r) => r.json())
+          .then((res) => {
             if (!res || !res.ok || !res.pedido) {
               root.innerHTML = `<div class="card">Sugestão não encontrada ou link inválido.</div>`;
               return;
@@ -485,12 +393,12 @@
               </div>
 
               <div class="client-meta">
-                <div><strong>CLIENTE:</strong> ${escaparHtml(cli.nome || "-")}</div>
-                <div><strong>CNPJ:</strong> ${escaparHtml(cli.cnpj || "-")}</div>
-                <div><strong>DATA:</strong> ${escaparHtml(pedido.criadoEm || "-")}</div>
-                <div><strong>FORMA DE PAG.:</strong> ${escaparHtml(cli.pagamento || "PADRÃO")}</div>
-                <div><strong>TABELA:</strong> ${escaparHtml(cli.tabela || "-")}</div>
-                <div class="validade-badge">Válido até ${escaparHtml(pedido.validoAte || "24h")}</div>
+                <div><strong>CLIENTE:</strong> ${cli.nome || "-"}</div>
+                <div><strong>CNPJ:</strong> ${cli.cnpj || "-"}</div>
+                <div><strong>DATA:</strong> ${pedido.criadoEm || "-"}</div>
+                <div><strong>FORMA DE PAG.:</strong> ${cli.pagamento || "PADRÃO"}</div>
+                <div><strong>TABELA:</strong> ${cli.tabela || "-"}</div>
+                <div class="validade-badge">Válido até ${pedido.validoAte || "24h"}</div>
                 <p style="margin:10px 0 0;font-size:0.84rem;color:var(--muted);">
                   Altere apenas a quantidade (QTD). Os valores são calculados automaticamente conforme sua tabela.
                 </p>
@@ -498,22 +406,21 @@
 
               <div class="search-input-wrap">
                 <span class="search-icon">🔍</span>
-                <input type="search" id="filtroClienteProd" value="${escaparHtml(filtro)}" placeholder="Buscar código ou produto..." />
+                <input type="search" id="filtroClienteProd" value="${filtro}" placeholder="Buscar código ou produto..." />
               </div>
 
               <div id="listaItensCliente" style="display:flex;flex-direction:column;gap:10px;">
                 ${filtrados.map(({ it, idx }) => {
                   const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
-                  const srcImg = resolverImagemPorCodigo(it) || IMG_FALLBACK;
-                  const onErr = criarHandlerErroImagem(it.imagem || "");
+                  const srcImg = it.imagem || IMG_FALLBACK;
                   return `
                     <div class="item-card-cliente">
                       <div style="display:flex;gap:12px;align-items:center;">
-                        <img class="prod-img-cliente" src="${srcImg}" alt="${escaparHtml(it.produto)}" onerror="${onErr}" />
+                        <img class="prod-img-cliente" src="${srcImg}" alt="${it.produto}" onerror="this.src='${IMG_FALLBACK}'" />
                         <div style="flex:1;">
                           <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
-                            <strong>${escaparHtml(it.produto)}</strong>
-                            <span style="color:var(--muted);font-size:0.8rem;">Cód: ${escaparHtml(it.codigo || "-")}</span>
+                            <strong>${it.produto}</strong>
+                            <span style="color:var(--muted);font-size:0.8rem;">Cód: ${it.codigo || "-"}</span>
                           </div>
                           <div style="font-size:0.88rem;color:#cbd5e1;margin-top:4px;">Valor: <strong>${moeda(it.unitario)}</strong></div>
                         </div>
@@ -597,7 +504,7 @@
       document.getElementById("appRoot").innerHTML = `
         <div class="header">
           <h1>Gerador de Sugestão de Pedido (IA)</h1>
-          <p>Preços por código na aba TABELAS • Imagens da aba FILTRO (B5:B) • Pedido mínimo acima de R$ 200,00.</p>
+          <p>Preços por código na aba TABELAS • Imagens da aba FILTRO (B2:B) • Link curto editável.</p>
         </div>
 
         <section class="card">
@@ -626,7 +533,7 @@
         <section class="card">
           <h2>3. Observações do Pedido</h2>
           <label for="observacoesPedido">Instruções para a sugestão (opcional)</label>
-          <textarea id="observacoesPedido" placeholder="Ex.: focar produtos recorrentes e itens que não estão no pedido recente..."></textarea>
+          <textarea id="observacoesPedido" placeholder="Ex.: focar itens de maior giro, manter padrão dos últimos pedidos..."></textarea>
         </section>
 
         <section class="card">
@@ -649,7 +556,6 @@
             <button type="button" id="btnGerarIA" class="btn-primary">✨ Gerar Sugestão com IA</button>
             <button type="button" id="btnSimularRegra" class="btn-ghost">🧪 Simular por Código</button>
             <button type="button" id="btnAdicionarLinha" class="btn-ghost">+ Adicionar por Código</button>
-            <button type="button" id="btnLimparSugestao" class="btn-ghost">🗑️ Limpar Sugestão</button>
           </div>
 
           <div id="statusGeracao" class="status-msg"></div>
@@ -727,10 +633,10 @@
       function aplicarCliente(cli) {
         window.clienteSelecionado = cli;
         cardCliente.innerHTML = `
-          <strong>Cliente:</strong> ${escaparHtml(cli.nome || "-")}<br />
-          <strong>CNPJ:</strong> ${escaparHtml(cli.cnpj || "-")}<br />
-          <strong>Tabela Atribuída:</strong> ${escaparHtml(cli.tabela || "-")}
-          ${cli.pagamento ? `<br /><strong>Pagamento:</strong> ${escaparHtml(cli.pagamento)}` : ""}
+          <strong>Cliente:</strong> ${cli.nome || "-"}<br />
+          <strong>CNPJ:</strong> ${cli.cnpj || "-"}<br />
+          <strong>Tabela Atribuída:</strong> ${cli.tabela || "-"}
+          ${cli.pagamento ? `<br /><strong>Pagamento:</strong> ${cli.pagamento}` : ""}
         `;
 
         if (itensOrcamento.length) {
@@ -759,8 +665,8 @@
         listaClientesEl.innerHTML = top
           .map((c, i) => `
             <button type="button" class="client-option" data-i="${i}">
-              <strong>${escaparHtml(c.nome)}</strong><br />
-              <small>CNPJ: ${escaparHtml(c.cnpj || "-")} • ${escaparHtml(c.tabela || "-")}</small>
+              <strong>${c.nome}</strong><br />
+              <small>CNPJ: ${c.cnpj || "-"} • ${c.tabela || "-"}</small>
             </button>
           `)
           .join("");
@@ -799,8 +705,7 @@
           if (resTab && resTab.ok && Array.isArray(resTab.produtos)) {
             window.produtosTabela = resTab.produtos;
           }
-          const comImg = window.produtosTabela.filter((p) => p.imagem).length;
-          cardCliente.innerHTML = `${window.clientes.length} cliente(s) e ${window.produtosTabela.length} produto(s) carregados (${comImg} com imagem de FILTRO B5:B).`;
+          cardCliente.innerHTML = `${window.clientes.length} cliente(s) e ${window.produtosTabela.length} produto(s) carregados (com imagens de FILTRO B2:B).`;
         })
         .catch(() => {
           cardCliente.innerHTML = "Não foi possível carregar dados da planilha. Verifique a URL do Web App.";
@@ -832,7 +737,7 @@
           div.className = "thumb";
           div.innerHTML = `
             <img src="${url}" alt="Pedido ${idx + 1}" />
-            <small>${escaparHtml(f.name || `foto_${idx + 1}.jpg`)}</small>
+            <small>${f.name || `foto_${idx + 1}.jpg`}</small>
             <button type="button" class="btn-ghost" data-rm="${idx}" style="padding:5px 8px;font-size:0.75rem;min-height:32px;">Remover</button>
           `;
           div.querySelector("[data-rm]").addEventListener("click", () => {
@@ -895,20 +800,12 @@
 
         itensOrcamento.forEach((it, idx) => {
           const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
-          const srcImg = resolverImagemPorCodigo(it) || IMG_FALLBACK;
-          const onErr = criarHandlerErroImagem(it.imagem || "");
-          const motivoHtml = it.motivo
-            ? `<div class="motivo-item">💡 ${escaparHtml(it.motivo)}</div>`
-            : "";
-
+          const srcImg = it.imagem || IMG_FALLBACK;
           const tr = document.createElement("tr");
           tr.innerHTML = `
-            <td><img class="prod-img-mini" data-img="${idx}" src="${srcImg}" alt="${escaparHtml(it.produto || "Produto")}" onerror="${onErr}" /></td>
-            <td><input type="text" value="${escaparHtml(it.codigo || "")}" data-c="codigo" data-i="${idx}" placeholder="Código" /></td>
-            <td>
-              <input type="text" value="${escaparHtml(it.produto || "")}" data-c="produto" data-i="${idx}" readonly />
-              ${motivoHtml}
-            </td>
+            <td><img class="prod-img-mini" data-img="${idx}" src="${srcImg}" alt="${it.produto || "Produto"}" onerror="this.src='${IMG_FALLBACK}'" /></td>
+            <td><input type="text" value="${it.codigo || ""}" data-c="codigo" data-i="${idx}" placeholder="Código" /></td>
+            <td><input type="text" value="${it.produto || ""}" data-c="produto" data-i="${idx}" readonly /></td>
             <td>
               <select data-c="tipoPreco" data-i="${idx}">
                 <option value="CX" ${(it.tipoPreco || "CX") === "CX" ? "selected" : ""}>CX</option>
@@ -933,7 +830,7 @@
                 const elImg = tr.querySelector(`[data-img="${i}"]`);
                 if (inpProd) inpProd.value = itensOrcamento[i].produto || "";
                 if (inpUnit) inpUnit.value = Number(itensOrcamento[i].unitario || 0).toFixed(2);
-                if (elImg) elImg.src = resolverImagemPorCodigo(itensOrcamento[i]) || IMG_FALLBACK;
+                if (elImg) elImg.src = itensOrcamento[i].imagem || IMG_FALLBACK;
               } else if (c === "tipoPreco") {
                 itensOrcamento[i].tipoPreco = e.target.value;
                 sincronizarItemPeloCodigo(itensOrcamento[i], codTab);
@@ -963,44 +860,32 @@
       }
 
       document.getElementById("btnAdicionarLinha").addEventListener("click", () => {
-        itensOrcamento.push({ codigo: "", produto: "", tipoPreco: "CX", qtd: 1, unitario: 0, imagem: "", motivo: "Adicionado manualmente" });
+        itensOrcamento.push({ codigo: "", produto: "", tipoPreco: "CX", qtd: 1, unitario: 0, imagem: "" });
         renderizarOrcamento();
-      });
-
-      document.getElementById("btnLimparSugestao").addEventListener("click", () => {
-        itensOrcamento = [];
-        boxLinkCurto.style.display = "none";
-        boxLinkCurto.innerHTML = "";
-        renderizarOrcamento();
-        atualizarStatus("Sugestão limpa.");
       });
 
       document.getElementById("btnSimularRegra").addEventListener("click", () => {
-        const codTab = window.clienteSelecionado ? (window.clienteSelecionado.codTabela || window.clienteSelecionado.tabela) : "439";
+        const codTab = window.clienteSelecionado ? (window.clienteSelecionado.codTabela || window.clienteSelecionado.tabela) : "440";
         const base = window.produtosTabela.filter((p) => !codTab || String(p.codTabela) === String(codTab).replace(/^tabela\s*/i, ""));
         const amostra = (base.length ? base : window.produtosTabela).slice(0, 3);
 
         if (amostra.length) {
-          const brutos = amostra.map((p, idx) => ({
+          itensOrcamento = amostra.map((p) => ({
             codigo: apenasCodigo(p.idProduto),
             produto: p.nome,
             tipoPreco: "CX",
-            qtd: 1,
+            qtd: 2,
             unitario: Number(p.precoCx || p.precoUn || 0),
-            imagem: p.imagem || "",
-            motivo: idx === 0 ? "Recorrente nos pedidos anteriores" : "Oportunidade / ausente no pedido recente"
+            imagem: p.imagem || ""
           }));
-          const resMin = garantirPedidoMinimo(brutos);
-          itensOrcamento = resMin.itens;
         } else {
-          const brutos = [
-            { codigo: "20020332", produto: "SALG MILHO ANELITOS CEBOLA 32X41G", tipoPreco: "CX", qtd: 2, unitario: 82.45, imagem: "", motivo: "Recorrente nos pedidos anteriores" },
-            { codigo: "20020487", produto: "SALG MILHO MICOS GALINHA 36X41G", tipoPreco: "CX", qtd: 2, unitario: 77.54, imagem: "", motivo: "Ausente no pedido mais recente" }
+          itensOrcamento = [
+            { codigo: "20010343", produto: "BAT PALHA SLIGHT EXTRA FINA 20X90G", tipoPreco: "CX", qtd: 2, unitario: 100.11, imagem: "" },
+            { codigo: "20010341", produto: "BAT PALHA SLIGHT TRADICIONAL 20X100G", tipoPreco: "CX", qtd: 2, unitario: 100.11, imagem: "" }
           ];
-          itensOrcamento = garantirPedidoMinimo(brutos).itens;
         }
         renderizarOrcamento();
-        atualizarStatus("Sugestão simulada por código (pedido mínimo > R$ 200,00).");
+        atualizarStatus("Sugestão carregada por código com imagens de FILTRO (B2:B).");
       });
 
       document.getElementById("btnGerarIA").addEventListener("click", async () => {
@@ -1009,40 +894,10 @@
           atualizarStatus("Salve a Gemini API Key na seção 1 ou use 'Simular por Código'.");
           return;
         }
-        if (!window.imagensPedidos.length) {
-          atualizarStatus("Adicione pelo menos 1 imagem de pedido anterior na seção 4.");
-          return;
-        }
 
         const btnIA = document.getElementById("btnGerarIA");
         btnIA.disabled = true;
-        atualizarStatus("Analisando recorrência e itens ausentes no pedido recente...");
-
-        async function chamarGeminiComRetry(modelos, bodyPayload) {
-          let ultimoErro = "";
-          for (const modelo of modelos) {
-            for (let tentativa = 1; tentativa <= 2; tentativa++) {
-              const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(chave)}`;
-              const resp = await fetch(url, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(bodyPayload)
-              });
-              const dados = await resp.json();
-              if (resp.ok) {
-                return { dados, modeloUsado: modelo };
-              }
-              ultimoErro = dados?.error?.message || `HTTP ${resp.status}`;
-              const sobrecarregado = /high demand|overloaded|unavailable|quota|429|503/i.test(ultimoErro);
-              if (!sobrecarregado) {
-                throw new Error(ultimoErro);
-              }
-              atualizarStatus(`Modelo ${modelo} com alta demanda (tentativa ${tentativa}/2)... aguardando e tentando novamente.`);
-              await new Promise((r) => setTimeout(r, 1400 * tentativa));
-            }
-          }
-          throw new Error(ultimoErro || "Modelos temporariamente indisponíveis.");
-        }
+        atualizarStatus("Extraindo códigos das imagens e vinculando preços e imagens da planilha...");
 
         try {
           const imgs = await window.obterImagensPedidosProntas();
@@ -1051,79 +906,58 @@
           const obs = document.getElementById("observacoesPedido").value.trim();
 
           const prompt = `
-Você é um assistente comercial especializado em sugestão de reposição para o varejo.
-Você receberá ${imgs.length} imagem(ns) de pedidos/históricos anteriores (identifique datas/cabeçalhos visíveis quando existirem para saber qual é o pedido mais recente).
-
-Monte uma SUGESTÃO ESTRATÉGICA seguindo obrigatoriamente estas regras:
-1. PRODUTOS RECORRENTES: Priorize produtos (códigos) que aparecem repetidamente em vários pedidos anteriores.
-2. FORA DO PEDIDO RECENTE: Inclua também produtos recorrentes ou relevantes do histórico que NÃO estão presentes no pedido mais recente.
-3. NÃO COPIAR TUDO: Não devolva todas as linhas do pedido inteiro de forma indiscriminada; selecione apenas os recorrentes e/ou os ausentes no pedido recente.
-4. QUANTIDADE (qtd): Sugira quantidade coerente com o histórico (mínimo 1).
-5. TIPO DE PREÇO (tipoPreco): Use "UN" apenas quando a unidade for unidade ("UN"); caso contrário use "CX" (para "CX", "FD", etc.).
-6. MOTIVO (motivo): Escreva uma explicação curta e direta (até 8 palavras) do motivo da escolha (ex.: "Recorrente em vários pedidos" ou "Ausente no pedido mais recente").
-
-Observações do vendedor: ${obs || "Priorizar recorrentes em todos os pedidos e itens ausentes no pedido mais recente."}.
-
-Responda SOMENTE com JSON válido no formato:
-{ "itens": [ { "codigo": "20040175", "qtd": 2, "tipoPreco": "CX", "motivo": "Recorrente em vários pedidos" } ] }
+Analise as imagens de pedidos anteriores e extraia APENAS o código numérico do produto (ID_PRODUTO), a quantidade (qtd) e se o pedido indica caixa ("CX") ou unidade ("UN").
+Não use nomes para definir preço e não retorne preços da imagem. Observações: ${obs || "Nenhuma"}.
+Responda SOMENTE com JSON válido:
+{ "itens": [ { "codigo": "20010343", "qtd": 2, "tipoPreco": "CX" } ] }
 `.trim();
 
           const parts = [{ text: prompt }];
           imgs.forEach((im) => parts.push({ inlineData: { mimeType: im.mimeType, data: im.data } }));
 
-          const { dados, modeloUsado } = await chamarGeminiComRetry(
-            ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
-            { contents: [{ role: "user", parts }] }
+          const resp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(chave)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ role: "user", parts }] })
+            }
           );
+          const dados = await resp.json();
+          if (!resp.ok) throw new Error(dados?.error?.message || `HTTP ${resp.status}`);
 
           const txt = dados?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-          const jsonMatch = txt.match(/\{[\s\S]*\}/);
-          const jsonLimpo = jsonMatch ? jsonMatch[0] : txt.replace(/```json|```/gi, "").trim();
-          const parsed = JSON.parse(jsonLimpo);
+          const parsed = JSON.parse(txt.replace(/```json|```/gi, "").trim());
 
           if (!Array.isArray(parsed.itens) || !parsed.itens.length) {
             throw new Error("A IA não retornou códigos de itens.");
           }
 
-          let ignoradosSemTabela = 0;
-          const validos = [];
-
-          parsed.itens.forEach((it) => {
+          let semCodigoNaTabela = 0;
+          itensOrcamento = parsed.itens.map((it) => {
             const codLimpo = apenasCodigo(it.codigo);
             const tipo = String(it.tipoPreco || "CX").toUpperCase() === "UN" ? "UN" : "CX";
-            const encontrado = buscarItemPorCodigoNaTabela(codLimpo, codTab, tipo);
-
-            if (!encontrado) {
-              ignoradosSemTabela++;
-              return;
-            }
-
-            validos.push({
-              codigo: encontrado.codigo,
-              produto: encontrado.nome,
+            const itemBase = {
+              codigo: codLimpo,
+              produto: `Código ${codLimpo || "-"} (não encontrado na tabela)`,
               tipoPreco: tipo,
-              qtd: Math.max(1, Math.round(Number(it.qtd) || 1)),
-              unitario: encontrado.preco,
-              imagem: encontrado.imagem || "",
-              motivo: String(it.motivo || "").trim()
-            });
+              qtd: Number(it.qtd) || 1,
+              unitario: 0,
+              imagem: ""
+            };
+            const validado = sincronizarItemPeloCodigo(itemBase, codTab);
+            if (!buscarItemPorCodigoNaTabela(codLimpo, codTab, tipo)) {
+              semCodigoNaTabela++;
+            }
+            return validado;
           });
 
-          if (!validos.length) {
-            itensOrcamento = [];
-            renderizarOrcamento();
-            atualizarStatus("Nenhum código válido encontrado na tabela de preços para os itens lidos.");
-            return;
-          }
-
-          const resMin = garantirPedidoMinimo(validos);
-          itensOrcamento = resMin.itens;
-
           renderizarOrcamento();
-          const partesStatus = [`Sugestão gerada via ${modeloUsado} (${itensOrcamento.length} item(ns))`];
-          if (ignoradosSemTabela > 0) partesStatus.push(`${ignoradosSemTabela} código(s) não encontrado(s) ocultado(s)`);
-          if (resMin.ajustado) partesStatus.push("quantidades ajustadas para superar R$ 200,00");
-          atualizarStatus(`${partesStatus.join(" • ")}.`);
+          atualizarStatus(
+            semCodigoNaTabela > 0
+              ? `Sugestão gerada (${itensOrcamento.length} item(ns)); ${semCodigoNaTabela} código(s) não localizado(s) exatamente.`
+              : `Sugestão gerada (${itensOrcamento.length} item(ns)) com preços e imagens carregados.`
+          );
         } catch (err) {
           atualizarStatus(`Erro: ${err.message}`);
         } finally {
@@ -1143,10 +977,71 @@ Responda SOMENTE com JSON válido no formato:
 
         try {
           const baseUrl = `${window.location.origin}${window.location.pathname}`;
-          const itensParaSalvar = itensOrcamento.map((it) => ({
-            ...it,
-            codigo: apenasCodigo(it.codigo),
-            imagem: resolverImagemPorCodigo(it)
-          }));
+          const resp = await fetch(URL_WEB_APP, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              baseUrl: baseUrl,
+              cliente: window.clienteSelecionado || { nome: "CLIENTE", cnpj: "", tabela: "", pagamento: "" },
+              observacoes: document.getElementById("observacoesPedido").value.trim(),
+              itens: itensOrcamento
+            })
+          });
+          const data = await resp.json();
+          if (!data || !data.ok) throw new Error(data?.erro || "Falha ao gerar link.");
 
-          const resp = await fetch(
+          const linkFinal = data.linkCurto || data.linkLongo;
+          boxLinkCurto.style.display = "block";
+          boxLinkCurto.innerHTML = `
+            <strong>Link Curto Gerado para o Cliente:</strong><br />
+            <div class="row" style="margin-top:8px;">
+              <input type="text" id="inputLinkCurtoGerado" value="${linkFinal}" readonly style="flex:1 1 220px;" />
+              <button type="button" id="btnCopiarLinkCurto" class="btn-accent">Copiar Link</button>
+              <a href="${linkFinal}" target="_blank" style="text-decoration:none;">
+                <button type="button" class="btn-primary">Abrir Link</button>
+              </a>
+            </div>
+          `;
+
+          document.getElementById("btnCopiarLinkCurto").addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(linkFinal);
+              atualizarStatus("Link curto copiado!");
+            } catch {
+              atualizarStatus("Selecione e copie o link do campo.");
+            }
+          });
+
+          atualizarStatus("Link curto pronto para enviar ao cliente.");
+        } catch (err) {
+          atualizarStatus(`Erro ao gerar link curto: ${err.message}`);
+        } finally {
+          btnLink.disabled = false;
+        }
+      });
+
+      document.getElementById("btnCopiarResumo").addEventListener("click", async () => {
+        const cli = window.clienteSelecionado;
+        const linhas = itensOrcamento.map((it) => {
+          const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
+          return `- [${it.codigo || "-"}] ${it.produto} (${it.tipoPreco || "CX"}) | Qtd: ${it.qtd} | Tab: ${moeda(it.unitario)} | Sub: ${moeda(sub)}`;
+        });
+        const total = itensOrcamento.reduce((a, b) => a + (Number(b.qtd) || 0) * (Number(b.unitario) || 0), 0);
+        const texto = [
+          `Cliente: ${cli ? `${cli.nome} (${cli.tabela || "-"})` : "Não selecionado"}`,
+          ...linhas,
+          `Total: ${moeda(total)}`
+        ].join("\n");
+        try {
+          await navigator.clipboard.writeText(texto);
+          atualizarStatus("Resumo copiado.");
+        } catch {
+          atualizarStatus("Não foi possível copiar automaticamente.");
+        }
+      });
+
+      renderizarOrcamento();
+    })();
+  </script>
+</body>
+</html>
