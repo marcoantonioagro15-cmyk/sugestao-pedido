@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gerador de Sugestão de Pedido — IA + Orçamento Editável</title>
+  <title>Sugestão de Pedido — IA + Link Curto Editável</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -20,9 +20,7 @@
       --radius: 12px;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -48,16 +46,8 @@
       padding: 16px;
     }
 
-    .header h1 {
-      margin: 0 0 6px;
-      font-size: 1.25rem;
-    }
-
-    .header p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
+    .header h1 { margin: 0 0 6px; font-size: 1.25rem; }
+    .header p { margin: 0; color: var(--muted); font-size: 0.9rem; }
 
     .card {
       background: var(--panel);
@@ -66,10 +56,7 @@
       padding: 16px;
     }
 
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 1.05rem;
-    }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
 
     label {
       display: block;
@@ -83,8 +70,7 @@
     input[type="password"],
     input[type="search"],
     input[type="number"],
-    textarea,
-    select {
+    textarea {
       width: 100%;
       background: var(--panel-2);
       color: var(--text);
@@ -94,17 +80,9 @@
       font-size: 0.95rem;
     }
 
-    textarea {
-      min-height: 82px;
-      resize: vertical;
-    }
+    textarea { min-height: 78px; resize: vertical; }
 
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
     button {
       border: none;
@@ -117,64 +95,18 @@
       min-height: 42px;
     }
 
-    .btn-primary {
-      background: var(--primary);
-    }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-ghost { background: var(--panel-2); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); }
 
-    .btn-primary:hover {
-      background: var(--primary-hover);
-    }
-
-    .btn-accent {
-      background: var(--accent);
-    }
-
-    .btn-accent:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-ghost {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-    }
-
-    .btn-danger {
-      background: var(--danger);
-    }
-
-    /* Busca com lupa do cliente */
-    .client-search-box {
-      position: relative;
-    }
-
-    .search-input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 11px;
-      font-size: 1rem;
-      pointer-events: none;
-    }
-
-    .search-input-wrap input[type="search"] {
-      padding-left: 36px;
-      padding-right: 38px;
-      min-height: 44px;
-    }
-
-    .btn-clear {
-      position: absolute;
-      right: 4px;
-      background: transparent;
-      color: var(--muted);
-      min-height: 36px;
-      padding: 6px 10px;
-      font-size: 0.9rem;
-    }
+    .client-search-box { position: relative; }
+    .search-input-wrap { position: relative; display: flex; align-items: center; }
+    .search-icon { position: absolute; left: 11px; font-size: 1rem; pointer-events: none; }
+    .search-input-wrap input[type="search"] { padding-left: 36px; padding-right: 38px; min-height: 44px; }
+    .btn-clear { position: absolute; right: 4px; background: transparent; color: var(--muted); min-height: 36px; padding: 6px 10px; }
 
     .client-results {
       margin-top: 6px;
@@ -185,9 +117,7 @@
       border: 1px solid var(--border);
     }
 
-    .client-results:empty {
-      display: none;
-    }
+    .client-results:empty { display: none; }
 
     .client-option {
       width: 100%;
@@ -202,14 +132,8 @@
       min-height: auto;
     }
 
-    .client-option:last-child {
-      border-bottom: none;
-    }
-
-    .client-option:hover,
-    .client-option:active {
-      background: rgba(37, 99, 235, 0.25);
-    }
+    .client-option:last-child { border-bottom: none; }
+    .client-option:hover, .client-option:active { background: rgba(37, 99, 235, 0.25); }
 
     .info-box {
       margin-top: 10px;
@@ -221,7 +145,6 @@
       color: #cbd5e1;
     }
 
-    /* Upload de pedidos: Escolher Arquivo + Tirar Foto */
     .upload-zone {
       border: 1px dashed var(--border);
       border-radius: 10px;
@@ -230,23 +153,9 @@
       text-align: center;
     }
 
-    .botoes-upload-pedido {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      justify-content: center;
-    }
-
-    .botoes-upload-pedido button {
-      flex: 1 1 155px;
-      min-height: 44px;
-    }
-
-    .status-arquivos {
-      margin: 10px 0 0;
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
+    .botoes-upload-pedido { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .botoes-upload-pedido button { flex: 1 1 155px; min-height: 44px; }
+    .status-arquivos { margin: 10px 0 0; font-size: 0.84rem; color: var(--muted); }
 
     .thumbs {
       margin-top: 12px;
@@ -266,47 +175,13 @@
       align-items: center;
     }
 
-    .thumb img {
-      width: 100%;
-      height: 85px;
-      object-fit: cover;
-      border-radius: 6px;
-    }
+    .thumb img { width: 100%; height: 85px; object-fit: cover; border-radius: 6px; }
+    .thumb small { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; color: var(--muted); text-align: center; }
 
-    .thumb small {
-      width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 0.75rem;
-      color: var(--muted);
-      text-align: center;
-    }
-
-    /* Orçamento editável */
-    .table-wrap {
-      overflow-x: auto;
-      margin-top: 10px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 520px;
-      font-size: 0.88rem;
-    }
-
-    th,
-    td {
-      border-bottom: 1px solid var(--border);
-      padding: 8px;
-      text-align: left;
-    }
-
-    th {
-      color: var(--muted);
-      font-size: 0.8rem;
-    }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; min-width: 520px; font-size: 0.88rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+    th { color: var(--muted); font-size: 0.8rem; }
 
     .total-bar {
       margin-top: 12px;
@@ -319,555 +194,607 @@
       font-weight: 700;
     }
 
-    .status-msg {
-      margin-top: 10px;
-      font-size: 0.88rem;
-      color: #93c5fd;
+    .status-msg { margin-top: 10px; font-size: 0.88rem; color: #93c5fd; }
+
+    .client-view-banner {
+      background: #0f3b66;
+      color: #fff;
+      padding: 16px;
+      border-radius: var(--radius);
+    }
+
+    .client-meta {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      font-size: 0.9rem;
+    }
+
+    .validade-badge {
+      display: inline-block;
+      margin-top: 8px;
+      background: #fef08a;
+      color: #1e293b;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+
+    .item-card-cliente {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-controls input {
+      width: 78px;
+      text-align: center;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>Gerador de Sugestão de Pedido (IA)</h1>
-      <p>Versão otimizada para celular • Busca rápida por lupa e captura direta pela câmera.</p>
-    </div>
-
-    <!-- 1. Gemini API Key -->
-    <section class="card">
-      <h2>1. Gemini API Key</h2>
-      <label for="apiKeyInput">Chave da API (salva localmente no navegador)</label>
-      <div class="row">
-        <input
-          type="password"
-          id="apiKeyInput"
-          placeholder="Cole sua chave Gemini API aqui..."
-          style="flex: 1 1 240px;"
-        />
-        <button type="button" id="btnSalvarKey" class="btn-ghost">Salvar Chave</button>
-      </div>
-      <p class="status-arquivos">Sem chave, o botão "Simular / Testar Regra" gera uma sugestão de demonstração.</p>
-    </section>
-
-    <!-- 2. Cliente & Tabela de Preço -->
-    <section class="card">
-      <h2>2. Cliente &amp; Tabela de Preço</h2>
-      <div class="client-search-box">
-        <label for="buscaCliente">Escolha o Cliente</label>
-        <div class="search-input-wrap">
-          <span class="search-icon" aria-hidden="true">🔍</span>
-          <input
-            type="search"
-            id="buscaCliente"
-            placeholder="Buscar por nome, CNPJ ou tabela..."
-            autocomplete="off"
-          />
-          <button type="button" id="limparBuscaCliente" class="btn-clear" title="Limpar busca">✕</button>
-        </div>
-        <div id="listaClientesFiltrados" class="client-results" role="listbox"></div>
-      </div>
-
-      <div id="cardCliente" class="info-box">
-        Nenhum cliente selecionado. Toque na lupa para pesquisar por nome, CNPJ ou tabela.
-      </div>
-    </section>
-
-    <!-- 3. Observações / Diretrizes -->
-    <section class="card">
-      <h2>3. Observações do Pedido</h2>
-      <label for="observacoesPedido">Instruções para a sugestão (opcional)</label>
-      <textarea
-        id="observacoesPedido"
-        placeholder="Ex.: focar itens de maior giro, manter padrão dos últimos pedidos, destacar lançamentos..."
-      ></textarea>
-    </section>
-
-    <!-- 4. Imagens dos Pedidos Anteriores -->
-    <section class="card">
-      <h2>4. Imagens dos Pedidos Anteriores</h2>
-      <div class="upload-zone">
-        <!-- Opção 1: Abre a câmera traseira direto no celular -->
-        <input
-          type="file"
-          id="inputFotoPedido"
-          accept="image/*"
-          capture="environment"
-          hidden
-        />
-
-        <!-- Opção 2: Abre arquivos / galeria -->
-        <input
-          type="file"
-          id="inputArquivosPedido"
-          accept="image/*"
-          multiple
-          hidden
-        />
-
-        <div class="botoes-upload-pedido">
-          <button type="button" id="btnEscolherArquivoPedido" class="btn-primary">
-            📁 Escolher Arquivo
-          </button>
-          <button type="button" id="btnTirarFotoPedido" class="btn-accent">
-            📷 Tirar Foto
-          </button>
-        </div>
-
-        <p id="resumoArquivosPedido" class="status-arquivos">
-          Nenhuma imagem selecionada.
-        </p>
-
-        <div id="listaMiniaturasPedido" class="thumbs"></div>
-      </div>
-    </section>
-
-    <!-- 5. Gerar Sugestão & Orçamento Editável -->
-    <section class="card">
-      <h2>5. Gerar Sugestão &amp; Orçamento Editável</h2>
-      <div class="row">
-        <button type="button" id="btnGerarIA" class="btn-primary">✨ Gerar Sugestão com IA</button>
-        <button type="button" id="btnSimularRegra" class="btn-ghost">🧪 Simular / Testar Regra</button>
-        <button type="button" id="btnAdicionarLinha" class="btn-ghost">+ Adicionar Item</button>
-      </div>
-
-      <div id="statusGeracao" class="status-msg"></div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Produto</th>
-              <th style="width: 90px;">Qtd</th>
-              <th style="width: 115px;">Unit. (R$)</th>
-              <th style="width: 115px;">Total (R$)</th>
-              <th style="width: 75px;">Ação</th>
-            </tr>
-          </thead>
-          <tbody id="corpoOrcamento"></tbody>
-        </table>
-      </div>
-
-      <div class="total-bar">
-        <span id="totalItensResumo">0 item(ns)</span>
-        <span id="totalGeralOrcamento">Total: R$ 0,00</span>
-      </div>
-
-      <div class="row" style="margin-top: 12px;">
-        <button type="button" id="btnCopiarResumo" class="btn-accent">📋 Copiar Resumo</button>
-      </div>
-    </section>
-  </div>
+  <div class="container" id="appRoot"></div>
 
   <script>
     (() => {
-      // =======================================================================
-      // 1. ESTADO GLOBAL E CARREGAMENTO DA ABA "CLIENTE"
-      // =======================================================================
       const STORAGE_KEY_API = "gemini_api_key_sugestao_pedido";
-      const URL_WEB_APP_CLIENTES = "https://script.google.com/macros/s/AKfycbxivwokGGBvwVAqY_M4E5FUtvDOE8Hedag9XkIzMdXAJSgCYjgNJVIvzlcxMH8GEUc/exec";
+      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbxK4c7nG5TqczmqpedGyqHfiAZoAavtmUMItTlkdZ8W1sCwfQ3ZWWa_D7tuiqBz15Y/exec";
 
-      window.clientes = Array.isArray(window.clientes) && window.clientes.length
-        ? window.clientes
-        : [];
+      window.clientes = [];
+      window.produtosTabela = [];
+      window.clienteSelecionado = null;
+      window.imagensPedidos = [];
 
-      window.clienteSelecionado = window.clienteSelecionado || null;
-      window.imagensPedidos = Array.isArray(window.imagensPedidos) ? window.imagensPedidos : [];
-      window.imagensPedidosSelecionadas = window.imagensPedidos;
+      const paramsUrl = new URLSearchParams(window.location.search);
+      const idPedidoCliente = paramsUrl.get("pedido") || paramsUrl.get("id") || "";
 
-      function normalizarTexto(texto = "") {
+      function normalizar(texto = "") {
         return texto
           .toString()
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
           .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, " ")
+          .replace(/\s+/g, " ")
           .trim();
       }
 
       function apenasDigitos(texto = "") {
-        return texto.toString().replace(/\D/g, "");
+        return String(texto || "").replace(/\D/g, "");
       }
 
-      function formatarMoeda(valor = 0) {
+      function moeda(valor = 0) {
         return Number(valor || 0).toLocaleString("pt-BR", {
           style: "currency",
           currency: "BRL"
         });
       }
 
-      // =======================================================================
-      // 2. CHAVE GEMINI API
-      // =======================================================================
+      function encontrarPrecoNaTabela(nomeProduto, codTabelaCliente) {
+        const tabela = Array.isArray(window.produtosTabela) ? window.produtosTabela : [];
+        if (!tabela.length) return 0;
+
+        const codLimpo = String(codTabelaCliente || "").replace(/^tabela\s*/i, "").trim();
+        const candidatos = codLimpo
+          ? tabela.filter((p) => String(p.codTabela || "").trim() === codLimpo)
+          : tabela;
+
+        const baseBusca = candidatos.length ? candidatos : tabela;
+        const alvoNorm = normalizar(nomeProduto);
+        if (!alvoNorm) return baseBusca[0] ? (baseBusca[0].precoUn || baseBusca[0].precoCx || 0) : 0;
+
+        let melhor = null;
+        let melhorScore = 0;
+
+        const tokensAlvo = alvoNorm.split(" ").filter((t) => t.length > 1);
+
+        for (const prod of baseBusca) {
+          const nomeTabNorm = normalizar(prod.nome);
+          if (nomeTabNorm === alvoNorm) {
+            melhor = prod;
+            break;
+          }
+          let score = 0;
+          if (nomeTabNorm.includes(alvoNorm) || alvoNorm.includes(nomeTabNorm)) {
+            score += 10;
+          }
+          for (const tk of tokensAlvo) {
+            if (nomeTabNorm.includes(tk)) score += 2;
+          }
+          if (score > melhorScore) {
+            melhorScore = score;
+            melhor = prod;
+          }
+        }
+
+        const escolhido = melhor || baseBusca[0];
+        if (!escolhido) return 0;
+        return Number(escolhido.precoUn || escolhido.precoCx || 0);
+      }
+
+      if (idPedidoCliente) {
+        const root = document.getElementById("appRoot");
+        root.innerHTML = `<div class="card">Carregando sugestão de pedido...</div>`;
+
+        fetch(`${URL_WEB_APP}?id=${encodeURIComponent(idPedidoCliente)}`, { cache: "no-store" })
+          .then((r) => r.json())
+          .then((res) => {
+            if (!res || !res.ok || !res.pedido) {
+              root.innerHTML = `<div class="card">Sugestão não encontrada ou link inválido.</div>`;
+              return;
+            }
+            renderizarTelaCliente(res.pedido);
+          })
+          .catch(() => {
+            root.innerHTML = `<div class="card">Erro ao carregar a sugestão de pedido.</div>`;
+          });
+
+        function renderizarTelaCliente(pedido) {
+          let itens = Array.isArray(pedido.itens) ? pedido.itens.map((x) => ({ ...x })) : [];
+          const cli = pedido.cliente || {};
+
+          function calcularTotal() {
+            return itens.reduce((acc, it) => acc + (Number(it.qtd) || 0) * (Number(it.unitario) || 0), 0);
+          }
+
+          function montarTextoWhatsApp() {
+            const linhas = itens
+              .filter((it) => (Number(it.qtd) || 0) > 0)
+              .map((it) => {
+                const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
+                return `• ${it.produto} — Qtd: ${it.qtd} x ${moeda(it.unitario)} = ${moeda(sub)}`;
+              });
+            return [
+              `*SUGESTÃO DE PEDIDO CONFIRMADA*`,
+              `Cliente: ${cli.nome || "-"}`,
+              `CNPJ: ${cli.cnpj || "-"}`,
+              `Tabela: ${cli.tabela || "-"}`,
+              ...linhas,
+              `*VALOR TOTAL: ${moeda(calcularTotal())}*`
+            ].join("\n");
+          }
+
+          function desenhar(filtro = "") {
+            const termo = normalizar(filtro);
+            const filtrados = itens
+              .map((it, idx) => ({ it, idx }))
+              .filter(({ it }) => !termo || normalizar(it.produto).includes(termo));
+
+            root.innerHTML = `
+              <div class="client-view-banner">
+                <h1 style="margin:0 0 4px;font-size:1.2rem;">SUGESTÃO DE PEDIDO</h1>
+                <p style="margin:0;font-size:0.88rem;opacity:0.92;">Ajuste as quantidades abaixo e finalize seu pedido.</p>
+              </div>
+
+              <div class="client-meta">
+                <div><strong>CLIENTE:</strong> ${cli.nome || "-"}</div>
+                <div><strong>CNPJ:</strong> ${cli.cnpj || "-"}</div>
+                <div><strong>DATA:</strong> ${pedido.criadoEm || "-"}</div>
+                <div><strong>FORMA DE PAG.:</strong> ${cli.pagamento || "PADRÃO"}</div>
+                <div><strong>TABELA:</strong> ${cli.tabela || "-"}</div>
+                <div class="validade-badge">Válido até ${pedido.validoAte || "24h"}</div>
+                <p style="margin:10px 0 0;font-size:0.84rem;color:var(--muted);">
+                  Altere apenas a quantidade (QTD). Os valores são calculados automaticamente conforme sua tabela.
+                </p>
+              </div>
+
+              <div class="search-input-wrap">
+                <span class="search-icon">🔍</span>
+                <input type="search" id="filtroClienteProd" value="${filtro}" placeholder="Buscar produto..." />
+              </div>
+
+              <div id="listaItensCliente" style="display:flex;flex-direction:column;gap:10px;">
+                ${filtrados.map(({ it, idx }) => {
+                  const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
+                  return `
+                    <div class="item-card-cliente">
+                      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+                        <strong>${it.produto}</strong>
+                        <span style="color:var(--muted);font-size:0.8rem;">#${idx + 1}</span>
+                      </div>
+                      <div style="font-size:0.88rem;color:#cbd5e1;">Unitário: <strong>${moeda(it.unitario)}</strong></div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <div class="qty-controls">
+                          <button type="button" class="btn-ghost" data-menos="${idx}" style="min-width:38px;">-</button>
+                          <input type="number" min="0" step="1" value="${it.qtd}" data-qtd-input="${idx}" />
+                          <button type="button" class="btn-ghost" data-mais="${idx}" style="min-width:38px;">+</button>
+                        </div>
+                        <div style="text-align:right;">
+                          <div style="font-size:0.78rem;color:var(--muted);">Subtotal</div>
+                          <strong id="subCliente_${idx}">${moeda(sub)}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+
+              <div class="card">
+                <div class="total-bar">
+                  <span>VALOR TOTAL:</span>
+                  <span id="totalClienteGeral">${moeda(calcularTotal())}</span>
+                </div>
+                <div class="row" style="margin-top:12px;">
+                  <button type="button" id="btnConfirmarPedidoCliente" class="btn-primary" style="flex:1;">Confirmar Pedido</button>
+                  <button type="button" id="btnEnviarZapCliente" class="btn-accent" style="flex:1;">Enviar WhatsApp</button>
+                </div>
+                <div id="msgClienteConfirmacao" class="status-msg"></div>
+              </div>
+            `;
+
+            document.getElementById("filtroClienteProd").addEventListener("input", (e) => {
+              desenhar(e.target.value);
+            });
+
+            root.querySelectorAll("[data-menos]").forEach((b) => {
+              b.addEventListener("click", () => {
+                const i = Number(b.dataset.menos);
+                itens[i].qtd = Math.max(0, (Number(itens[i].qtd) || 0) - 1);
+                desenhar(document.getElementById("filtroClienteProd").value);
+              });
+            });
+
+            root.querySelectorAll("[data-mais]").forEach((b) => {
+              b.addEventListener("click", () => {
+                const i = Number(b.dataset.mais);
+                itens[i].qtd = (Number(itens[i].qtd) || 0) + 1;
+                desenhar(document.getElementById("filtroClienteProd").value);
+              });
+            });
+
+            root.querySelectorAll("[data-qtd-input]").forEach((inp) => {
+              inp.addEventListener("input", (e) => {
+                const i = Number(e.target.dataset.qtdInput);
+                itens[i].qtd = Math.max(0, Number(e.target.value) || 0);
+                const elSub = document.getElementById(`subCliente_${i}`);
+                if (elSub) elSub.textContent = moeda(itens[i].qtd * (Number(itens[i].unitario) || 0));
+                const elTot = document.getElementById("totalClienteGeral");
+                if (elTot) elTot.textContent = moeda(calcularTotal());
+              });
+            });
+
+            document.getElementById("btnConfirmarPedidoCliente").addEventListener("click", () => {
+              document.getElementById("msgClienteConfirmacao").textContent =
+                `Pedido confirmado (${moeda(calcularTotal())}). Clique em "Enviar WhatsApp" para encaminhar.`;
+            });
+
+            document.getElementById("btnEnviarZapCliente").addEventListener("click", () => {
+              const urlZap = `https://wa.me/?text=${encodeURIComponent(montarTextoWhatsApp())}`;
+              window.open(urlZap, "_blank");
+            });
+          }
+
+          desenhar("");
+        }
+        return;
+      }
+
+      document.getElementById("appRoot").innerHTML = `
+        <div class="header">
+          <h1>Gerador de Sugestão de Pedido (IA)</h1>
+          <p>Preços atualizados pela aba TABELAS • Gera link curto editável para o cliente.</p>
+        </div>
+
+        <section class="card">
+          <h2>1. Gemini API Key</h2>
+          <label for="apiKeyInput">Chave da API (salva localmente no navegador)</label>
+          <div class="row">
+            <input type="password" id="apiKeyInput" placeholder="Cole sua chave Gemini API aqui..." style="flex:1 1 240px;" />
+            <button type="button" id="btnSalvarKey" class="btn-ghost">Salvar Chave</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>2. Cliente &amp; Tabela de Preço</h2>
+          <div class="client-search-box">
+            <label for="buscaCliente">Escolha o Cliente</label>
+            <div class="search-input-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="search" id="buscaCliente" placeholder="Buscar por nome, CNPJ ou tabela..." autocomplete="off" />
+              <button type="button" id="limparBuscaCliente" class="btn-clear" title="Limpar">✕</button>
+            </div>
+            <div id="listaClientesFiltrados" class="client-results"></div>
+          </div>
+          <div id="cardCliente" class="info-box">Carregando clientes e tabelas de preço...</div>
+        </section>
+
+        <section class="card">
+          <h2>3. Observações do Pedido</h2>
+          <label for="observacoesPedido">Instruções para a sugestão (opcional)</label>
+          <textarea id="observacoesPedido" placeholder="Ex.: focar itens de maior giro, manter padrão dos últimos pedidos..."></textarea>
+        </section>
+
+        <section class="card">
+          <h2>4. Imagens dos Pedidos Anteriores</h2>
+          <div class="upload-zone">
+            <input type="file" id="inputFotoPedido" accept="image/*" capture="environment" hidden />
+            <input type="file" id="inputArquivosPedido" accept="image/*" multiple hidden />
+            <div class="botoes-upload-pedido">
+              <button type="button" id="btnEscolherArquivoPedido" class="btn-primary">📁 Escolher Arquivo</button>
+              <button type="button" id="btnTirarFotoPedido" class="btn-accent">📷 Tirar Foto</button>
+            </div>
+            <p id="resumoArquivosPedido" class="status-arquivos">Nenhuma imagem selecionada.</p>
+            <div id="listaMiniaturasPedido" class="thumbs"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>5. Sugestão &amp; Link Curto para o Cliente</h2>
+          <div class="row">
+            <button type="button" id="btnGerarIA" class="btn-primary">✨ Gerar Sugestão com IA</button>
+            <button type="button" id="btnSimularRegra" class="btn-ghost">🧪 Simular c/ Preços da Tabela</button>
+            <button type="button" id="btnAdicionarLinha" class="btn-ghost">+ Adicionar Item</button>
+          </div>
+
+          <div id="statusGeracao" class="status-msg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th style="width:90px;">Qtd</th>
+                  <th style="width:120px;">Tab. (R$)</th>
+                  <th style="width:120px;">Total (R$)</th>
+                  <th style="width:70px;">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="corpoOrcamento"></tbody>
+            </table>
+          </div>
+
+          <div class="total-bar">
+            <span id="totalItensResumo">0 linha(s) • 0 un.</span>
+            <span id="totalGeralOrcamento">Total: R$ 0,00</span>
+          </div>
+
+          <div class="row" style="margin-top:12px;">
+            <button type="button" id="btnGerarLinkCurto" class="btn-accent">🔗 Gerar Link Curto p/ Cliente</button>
+            <button type="button" id="btnCopiarResumo" class="btn-ghost">📋 Copiar Resumo</button>
+          </div>
+
+          <div id="boxLinkCurto" class="info-box" style="display:none;margin-top:12px;"></div>
+        </section>
+      `;
+
       const apiKeyInput = document.getElementById("apiKeyInput");
       const btnSalvarKey = document.getElementById("btnSalvarKey");
-
-      if (apiKeyInput) {
-        apiKeyInput.value = localStorage.getItem(STORAGE_KEY_API) || "";
-      }
-
-      if (btnSalvarKey && apiKeyInput) {
-        btnSalvarKey.addEventListener("click", () => {
-          localStorage.setItem(STORAGE_KEY_API, apiKeyInput.value.trim());
-          atualizarStatus("Chave da API salva localmente neste navegador.");
-        });
-      }
-
-      // =======================================================================
-      // 3. BUSCA COM LUPA — "ESCOLHA O CLIENTE"
-      // =======================================================================
       const inputBuscaCliente = document.getElementById("buscaCliente");
       const listaClientesEl = document.getElementById("listaClientesFiltrados");
       const btnLimparBusca = document.getElementById("limparBuscaCliente");
       const cardCliente = document.getElementById("cardCliente");
-
-      function aplicarClienteSelecionado(cliente) {
-        if (!cliente) return;
-        window.clienteSelecionado = cliente;
-
-        if (typeof window.selecionarCliente === "function" && window.selecionarCliente !== aplicarClienteSelecionado) {
-          window.selecionarCliente(cliente);
-        }
-
-        if (cardCliente) {
-          cardCliente.innerHTML = `
-            <strong>Cliente:</strong> ${cliente.nome || "-"}<br />
-            <strong>CNPJ:</strong> ${cliente.cnpj || "-"}<br />
-            <strong>Tabela Atribuída:</strong> ${cliente.tabela || "-"}
-            ${cliente.pagamento ? `<br /><strong>Pagamento:</strong> ${cliente.pagamento}` : ""}
-          `;
-        }
-      }
-
-      function renderizarClientesFiltrados(termo = "") {
-        if (!listaClientesEl) return;
-
-        const queryTexto = normalizarTexto(termo);
-        const queryDigitos = apenasDigitos(termo);
-        const baseClientes = Array.isArray(window.clientes) ? window.clientes : [];
-
-        if (!baseClientes.length) {
-          listaClientesEl.innerHTML = `<div class="info-box">Carregando clientes ou lista vazia.</div>`;
-          return;
-        }
-
-        const filtrados = baseClientes.filter((c) => {
-          const alvo = normalizarTexto(
-            `${c.nome || ""} ${c.cnpj || ""} ${c.tabela || ""} ${c.pagamento || ""}`
-          );
-          const matchTexto = !queryTexto || alvo.includes(queryTexto);
-          const cnpjLimpo = apenasDigitos(c.cnpj || "");
-          const matchCnpj = queryDigitos.length >= 2 && cnpjLimpo.includes(queryDigitos);
-          return matchTexto || matchCnpj;
-        });
-
-        if (!filtrados.length) {
-          listaClientesEl.innerHTML = `<div class="info-box">Nenhum cliente encontrado para "${termo}".</div>`;
-          return;
-        }
-
-        const limiteExibicao = filtrados.slice(0, 60);
-
-        listaClientesEl.innerHTML = limiteExibicao
-          .map(
-            (c, idx) => `
-              <button type="button" class="client-option" data-index="${idx}">
-                <strong>${c.nome || "Cliente sem nome"}</strong><br />
-                <small>CNPJ: ${c.cnpj || "-"} • ${c.tabela || "-"}${c.pagamento ? ` • ${c.pagamento}` : ""}</small>
-              </button>
-            `
-          )
-          .join("");
-
-        listaClientesEl.querySelectorAll(".client-option").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const escolhido = limiteExibicao[Number(btn.dataset.index)];
-            if (!escolhido) return;
-            aplicarClienteSelecionado(escolhido);
-            if (inputBuscaCliente) {
-              inputBuscaCliente.value = `${escolhido.nome || ""} — ${escolhido.tabela || ""}`.trim();
-            }
-            listaClientesEl.innerHTML = "";
-          });
-        });
-      }
-
-      window.atualizarClientesBusca = function atualizarClientesBusca(clientesNovos) {
-        if (Array.isArray(clientesNovos)) {
-          window.clientes = clientesNovos;
-        }
-        if (inputBuscaCliente && listaClientesEl && document.activeElement === inputBuscaCliente) {
-          renderizarClientesFiltrados(inputBuscaCliente.value);
-        }
-      };
-
-      if (inputBuscaCliente) {
-        inputBuscaCliente.addEventListener("input", (e) => renderizarClientesFiltrados(e.target.value));
-        inputBuscaCliente.addEventListener("focus", (e) => renderizarClientesFiltrados(e.target.value));
-        inputBuscaCliente.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && listaClientesEl) {
-            listaClientesEl.innerHTML = "";
-          }
-        });
-      }
-
-      if (btnLimparBusca) {
-        btnLimparBusca.addEventListener("click", () => {
-          window.clienteSelecionado = null;
-          if (inputBuscaCliente) {
-            inputBuscaCliente.value = "";
-            inputBuscaCliente.focus();
-          }
-          if (cardCliente) {
-            cardCliente.innerHTML = `${window.clientes.length} cliente(s) carregado(s). Toque na lupa para pesquisar por nome, CNPJ ou tabela.`;
-          }
-          renderizarClientesFiltrados("");
-        });
-      }
-
-      document.addEventListener("click", (e) => {
-        if (!listaClientesEl) return;
-        if (!e.target.closest(".client-search-box")) {
-          listaClientesEl.innerHTML = "";
-        }
-      });
-
-      if (URL_WEB_APP_CLIENTES) {
-        if (cardCliente) {
-          cardCliente.innerHTML = "Carregando todos os clientes da aba CLIENTE...";
-        }
-        fetch(URL_WEB_APP_CLIENTES, { cache: "no-store" })
-          .then((resp) => resp.json())
-          .then((data) => {
-            const listaBruta = Array.isArray(data)
-              ? data
-              : Array.isArray(data && data.clientes)
-              ? data.clientes
-              : [];
-            if (listaBruta.length) {
-              window.clientes = listaBruta.map((c, idx) => ({
-                id: String(c.id || idx + 1),
-                nome: String(c.nome || c.cliente || "").trim(),
-                cnpj: String(c.cnpj || "").trim(),
-                tabela: String(c.tabela || "").trim(),
-                pagamento: String(c.pagamento || "").trim()
-              }));
-              window.atualizarClientesBusca(window.clientes);
-              if (cardCliente && !window.clienteSelecionado) {
-                cardCliente.innerHTML = `${window.clientes.length} cliente(s) carregado(s) da aba CLIENTE. Toque na lupa para pesquisar.`;
-              }
-            } else if (cardCliente) {
-              cardCliente.innerHTML = "Nenhum cliente retornado pela aba CLIENTE.";
-            }
-          })
-          .catch((err) => {
-            console.warn("Erro ao carregar clientes da planilha:", err);
-            if (cardCliente && !window.clienteSelecionado) {
-              cardCliente.innerHTML = "Não foi possível carregar os clientes da aba CLIENTE. Verifique se o Web App está publicado como 'Qualquer pessoa'.";
-            }
-          });
-      }
-
-      // =======================================================================
-      // 4. IMAGENS DOS PEDIDOS: "ESCOLHER ARQUIVO" + "TIRAR FOTO"
-      // =======================================================================
-      const inputFotoPedido = document.getElementById("inputFotoPedido");
-      const inputArquivosPedido = document.getElementById("inputArquivosPedido");
-      const btnEscolherArquivoPedido = document.getElementById("btnEscolherArquivoPedido");
-      const btnTirarFotoPedido = document.getElementById("btnTirarFotoPedido");
-      const resumoArquivosPedido = document.getElementById("resumoArquivosPedido");
-      const listaMiniaturasPedido = document.getElementById("listaMiniaturasPedido");
-
-      function incluirImagensPedido(listaArquivos) {
-        const imagensValidas = Array.from(listaArquivos || []).filter(
-          (arq) => arq && typeof arq.type === "string" && arq.type.startsWith("image/")
-        );
-        if (!imagensValidas.length) return;
-        window.imagensPedidos.push(...imagensValidas);
-        atualizarMiniaturasPedido();
-      }
-
-      function atualizarMiniaturasPedido() {
-        const lista = window.imagensPedidos;
-        const total = lista.length;
-
-        if (resumoArquivosPedido) {
-          resumoArquivosPedido.textContent =
-            total > 0
-              ? `${total} imagem(ns) adicionada(s) (arquivos e/ou fotos).`
-              : "Nenhuma imagem selecionada.";
-        }
-
-        if (!listaMiniaturasPedido) return;
-        listaMiniaturasPedido.innerHTML = "";
-
-        lista.forEach((arq, indice) => {
-          const previewUrl = URL.createObjectURL(arq);
-          const item = document.createElement("div");
-          item.className = "thumb";
-
-          const img = document.createElement("img");
-          img.src = previewUrl;
-          img.alt = `Imagem do pedido ${indice + 1}`;
-
-          const legenda = document.createElement("small");
-          legenda.textContent = arq.name || `foto_pedido_${indice + 1}.jpg`;
-
-          const btnRemover = document.createElement("button");
-          btnRemover.type = "button";
-          btnRemover.className = "btn-ghost";
-          btnRemover.style.padding = "6px 8px";
-          btnRemover.style.fontSize = "0.76rem";
-          btnRemover.style.minHeight = "34px";
-          btnRemover.textContent = "Remover";
-
-          btnRemover.addEventListener("click", () => {
-            URL.revokeObjectURL(previewUrl);
-            window.imagensPedidos.splice(indice, 1);
-            atualizarMiniaturasPedido();
-          });
-
-          item.appendChild(img);
-          item.appendChild(legenda);
-          item.appendChild(btnRemover);
-          listaMiniaturasPedido.appendChild(item);
-        });
-      }
-
-      if (btnEscolherArquivoPedido && inputArquivosPedido) {
-        btnEscolherArquivoPedido.addEventListener("click", () => inputArquivosPedido.click());
-        inputArquivosPedido.addEventListener("change", (e) => {
-          incluirImagensPedido(e.target.files);
-          e.target.value = "";
-        });
-      }
-
-      if (btnTirarFotoPedido && inputFotoPedido) {
-        btnTirarFotoPedido.addEventListener("click", () => inputFotoPedido.click());
-        inputFotoPedido.addEventListener("change", (e) => {
-          incluirImagensPedido(e.target.files);
-          e.target.value = "";
-        });
-      }
-
-      // =======================================================================
-      // 5. CONVERSÃO DE IMAGENS PARA BASE64 (ENVIO À GEMINI API)
-      // =======================================================================
-      async function arquivoParaBase64(file, larguraMaxima = 1280, qualidade = 0.85) {
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-
-        return new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            let { width, height } = img;
-            if (width > larguraMaxima) {
-              height = Math.round((height * larguraMaxima) / width);
-              width = larguraMaxima;
-            }
-
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
-
-            const otimizado = canvas.toDataURL("image/jpeg", qualidade);
-            const base64Limpo = otimizado.split(",")[1] || "";
-            resolve({
-              mimeType: "image/jpeg",
-              data: base64Limpo,
-              nome: file.name || "foto_pedido.jpg"
-            });
-          };
-          img.onerror = () => {
-            const base64Limpo = String(dataUrl).split(",")[1] || "";
-            resolve({
-              mimeType: file.type || "image/jpeg",
-              data: base64Limpo,
-              nome: file.name || "foto_pedido.jpg"
-            });
-          };
-          img.src = dataUrl;
-        });
-      }
-
-      window.obterImagensPedidosProntas = async function obterImagensPedidosProntas() {
-        const arquivos = Array.isArray(window.imagensPedidos) ? window.imagensPedidos : [];
-        return Promise.all(arquivos.map((arq) => arquivoParaBase64(arq)));
-      };
-
-      // =======================================================================
-      // 6. ORÇAMENTO EDITÁVEL + CHAMADA GEMINI / SIMULAÇÃO
-      // =======================================================================
       const corpoOrcamento = document.getElementById("corpoOrcamento");
       const totalItensResumo = document.getElementById("totalItensResumo");
       const totalGeralOrcamento = document.getElementById("totalGeralOrcamento");
       const statusGeracao = document.getElementById("statusGeracao");
-      const btnGerarIA = document.getElementById("btnGerarIA");
-      const btnSimularRegra = document.getElementById("btnSimularRegra");
-      const btnAdicionarLinha = document.getElementById("btnAdicionarLinha");
-      const btnCopiarResumo = document.getElementById("btnCopiarResumo");
-      const observacoesPedido = document.getElementById("observacoesPedido");
+      const boxLinkCurto = document.getElementById("boxLinkCurto");
 
       let itensOrcamento = [];
 
+      apiKeyInput.value = localStorage.getItem(STORAGE_KEY_API) || "";
+      btnSalvarKey.addEventListener("click", () => {
+        localStorage.setItem(STORAGE_KEY_API, apiKeyInput.value.trim());
+        atualizarStatus("Chave da API salva localmente.");
+      });
+
       function atualizarStatus(msg) {
-        if (statusGeracao) statusGeracao.textContent = msg;
+        statusGeracao.textContent = msg;
       }
 
-      function recalcularTotais() {
-        let qtdTotal = 0;
-        let valorTotal = 0;
+      function aplicarCliente(cli) {
+        window.clienteSelecionado = cli;
+        cardCliente.innerHTML = `
+          <strong>Cliente:</strong> ${cli.nome || "-"}<br />
+          <strong>CNPJ:</strong> ${cli.cnpj || "-"}<br />
+          <strong>Tabela Atribuída:</strong> ${cli.tabela || "-"}
+          ${cli.pagamento ? `<br /><strong>Pagamento:</strong> ${cli.pagamento}` : ""}
+        `;
 
-        itensOrcamento.forEach((item) => {
-          const q = Number(item.qtd) || 0;
-          const u = Number(item.unitario) || 0;
-          qtdTotal += q;
-          valorTotal += q * u;
+        if (itensOrcamento.length) {
+          itensOrcamento = itensOrcamento.map((it) => ({
+            ...it,
+            unitario: encontrarPrecoNaTabela(it.produto, cli.codTabela || cli.tabela)
+          }));
+          renderizarOrcamento();
+        }
+      }
+
+      function renderizarClientes(termo = "") {
+        const qTxt = normalizar(termo);
+        const qNum = apenasDigitos(termo);
+        const lista = window.clientes.filter((c) => {
+          const alvo = normalizar(`${c.nome} ${c.cnpj} ${c.tabela} ${c.pagamento}`);
+          const okTxt = !qTxt || alvo.includes(qTxt);
+          const okNum = qNum.length >= 2 && apenasDigitos(c.cnpj).includes(qNum);
+          return okTxt || okNum;
         });
 
-        if (totalItensResumo) {
-          totalItensResumo.textContent = `${itensOrcamento.length} linha(s) • ${qtdTotal} un.`;
+        if (!lista.length) {
+          listaClientesEl.innerHTML = `<div class="info-box">Nenhum cliente encontrado.</div>`;
+          return;
         }
-        if (totalGeralOrcamento) {
-          totalGeralOrcamento.textContent = `Total: ${formatarMoeda(valorTotal)}`;
-        }
+
+        const top = lista.slice(0, 60);
+        listaClientesEl.innerHTML = top
+          .map((c, i) => `
+            <button type="button" class="client-option" data-i="${i}">
+              <strong>${c.nome}</strong><br />
+              <small>CNPJ: ${c.cnpj || "-"} • ${c.tabela || "-"}</small>
+            </button>
+          `)
+          .join("");
+
+        listaClientesEl.querySelectorAll(".client-option").forEach((b) => {
+          b.addEventListener("click", () => {
+            const esc = top[Number(b.dataset.i)];
+            aplicarCliente(esc);
+            inputBuscaCliente.value = `${esc.nome} — ${esc.tabela}`;
+            listaClientesEl.innerHTML = "";
+          });
+        });
+      }
+
+      inputBuscaCliente.addEventListener("input", (e) => renderizarClientes(e.target.value));
+      inputBuscaCliente.addEventListener("focus", (e) => renderizarClientes(e.target.value));
+      btnLimparBusca.addEventListener("click", () => {
+        window.clienteSelecionado = null;
+        inputBuscaCliente.value = "";
+        cardCliente.innerHTML = `${window.clientes.length} cliente(s) disponível(is). Toque na lupa para pesquisar.`;
+        renderizarClientes("");
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".client-search-box")) listaClientesEl.innerHTML = "";
+      });
+
+      Promise.all([
+        fetch(`${URL_WEB_APP}?action=clientes`, { cache: "no-store" }).then((r) => r.json()),
+        fetch(`${URL_WEB_APP}?action=tabelas`, { cache: "no-store" }).then((r) => r.json())
+      ])
+        .then(([resCli, resTab]) => {
+          if (resCli && resCli.ok && Array.isArray(resCli.clientes)) {
+            window.clientes = resCli.clientes;
+          }
+          if (resTab && resTab.ok && Array.isArray(resTab.produtos)) {
+            window.produtosTabela = resTab.produtos;
+          }
+          cardCliente.innerHTML = `${window.clientes.length} cliente(s) e ${window.produtosTabela.length} preço(s) da aba TABELAS carregados.`;
+        })
+        .catch(() => {
+          cardCliente.innerHTML = "Não foi possível carregar dados da planilha. Verifique a URL do Web App.";
+        });
+
+      const inputFoto = document.getElementById("inputFotoPedido");
+      const inputArq = document.getElementById("inputArquivosPedido");
+      const resumoArq = document.getElementById("resumoArquivosPedido");
+      const thumbsEl = document.getElementById("listaMiniaturasPedido");
+
+      document.getElementById("btnEscolherArquivoPedido").addEventListener("click", () => inputArq.click());
+      document.getElementById("btnTirarFotoPedido").addEventListener("click", () => inputFoto.click());
+
+      function addFotos(fileList) {
+        const imgs = Array.from(fileList || []).filter((f) => f && f.type && f.type.startsWith("image/"));
+        if (!imgs.length) return;
+        window.imagensPedidos.push(...imgs);
+        renderThumbs();
+      }
+
+      function renderThumbs() {
+        resumoArq.textContent = window.imagensPedidos.length
+          ? `${window.imagensPedidos.length} imagem(ns) adicionada(s).`
+          : "Nenhuma imagem selecionada.";
+        thumbsEl.innerHTML = "";
+        window.imagensPedidos.forEach((f, idx) => {
+          const url = URL.createObjectURL(f);
+          const div = document.createElement("div");
+          div.className = "thumb";
+          div.innerHTML = `
+            <img src="${url}" alt="Pedido ${idx + 1}" />
+            <small>${f.name || `foto_${idx + 1}.jpg`}</small>
+            <button type="button" class="btn-ghost" data-rm="${idx}" style="padding:5px 8px;font-size:0.75rem;min-height:32px;">Remover</button>
+          `;
+          div.querySelector("[data-rm]").addEventListener("click", () => {
+            URL.revokeObjectURL(url);
+            window.imagensPedidos.splice(idx, 1);
+            renderThumbs();
+          });
+          thumbsEl.appendChild(div);
+        });
+      }
+
+      inputArq.addEventListener("change", (e) => { addFotos(e.target.files); e.target.value = ""; });
+      inputFoto.addEventListener("change", (e) => { addFotos(e.target.files); e.target.value = ""; });
+
+      async function fileToBase64(file, maxW = 1280, q = 0.85) {
+        const dataUrl = await new Promise((res, rej) => {
+          const fr = new FileReader();
+          fr.onload = () => res(fr.result);
+          fr.onerror = rej;
+          fr.readAsDataURL(file);
+        });
+        return new Promise((res) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxW) {
+              height = Math.round((height * maxW) / width);
+              width = maxW;
+            }
+            const cv = document.createElement("canvas");
+            cv.width = width;
+            cv.height = height;
+            cv.getContext("2d").drawImage(img, 0, 0, width, height);
+            const out = cv.toDataURL("image/jpeg", q);
+            res({ mimeType: "image/jpeg", data: out.split(",")[1] || "" });
+          };
+          img.onerror = () => res({ mimeType: file.type || "image/jpeg", data: String(dataUrl).split(",")[1] || "" });
+          img.src = dataUrl;
+        });
+      }
+
+      window.obterImagensPedidosProntas = () => Promise.all(window.imagensPedidos.map((f) => fileToBase64(f)));
+
+      function recalcular() {
+        let qtdTot = 0;
+        let valTot = 0;
+        itensOrcamento.forEach((it) => {
+          const q = Number(it.qtd) || 0;
+          const u = Number(it.unitario) || 0;
+          qtdTot += q;
+          valTot += q * u;
+        });
+        totalItensResumo.textContent = `${itensOrcamento.length} linha(s) • ${qtdTot} un.`;
+        totalGeralOrcamento.textContent = `Total: ${moeda(valTot)}`;
       }
 
       function renderizarOrcamento() {
-        if (!corpoOrcamento) return;
         corpoOrcamento.innerHTML = "";
+        const codTab = window.clienteSelecionado ? (window.clienteSelecionado.codTabela || window.clienteSelecionado.tabela) : "";
 
-        itensOrcamento.forEach((item, idx) => {
-          const subtotal = (Number(item.qtd) || 0) * (Number(item.unitario) || 0);
+        itensOrcamento.forEach((it, idx) => {
+          const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
           const tr = document.createElement("tr");
-
           tr.innerHTML = `
-            <td><input type="text" value="${item.produto || ""}" data-campo="produto" data-idx="${idx}" placeholder="Nome do produto" /></td>
-            <td><input type="number" min="0" step="1" value="${item.qtd ?? 1}" data-campo="qtd" data-idx="${idx}" /></td>
-            <td><input type="number" min="0" step="0.01" value="${item.unitario ?? 0}" data-campo="unitario" data-idx="${idx}" /></td>
-            <td data-subtotal="${idx}">${formatarMoeda(subtotal)}</td>
-            <td><button type="button" class="btn-danger" data-del="${idx}" style="padding: 6px 10px; min-height: 36px;">✕</button></td>
+            <td><input type="text" value="${it.produto || ""}" data-c="produto" data-i="${idx}" /></td>
+            <td><input type="number" min="0" step="1" value="${it.qtd ?? 1}" data-c="qtd" data-i="${idx}" /></td>
+            <td><input type="number" min="0" step="0.01" value="${Number(it.unitario || 0).toFixed(2)}" data-c="unitario" data-i="${idx}" /></td>
+            <td data-sub="${idx}">${moeda(sub)}</td>
+            <td><button type="button" class="btn-danger" data-del="${idx}" style="padding:6px 10px;min-height:34px;">✕</button></td>
           `;
 
           tr.querySelectorAll("input").forEach((inp) => {
             inp.addEventListener("input", (e) => {
-              const i = Number(e.target.dataset.idx);
-              const campo = e.target.dataset.campo;
-              if (campo === "produto") {
+              const i = Number(e.target.dataset.i);
+              const c = e.target.dataset.c;
+              if (c === "produto") {
                 itensOrcamento[i].produto = e.target.value;
-              } else if (campo === "qtd") {
+                const precoTab = encontrarPrecoNaTabela(e.target.value, codTab);
+                if (precoTab > 0) {
+                  itensOrcamento[i].unitario = precoTab;
+                  const inpUnit = tr.querySelector('[data-c="unitario"]');
+                  if (inpUnit) inpUnit.value = precoTab.toFixed(2);
+                }
+              } else if (c === "qtd") {
                 itensOrcamento[i].qtd = Number(e.target.value) || 0;
-              } else if (campo === "unitario") {
+              } else if (c === "unitario") {
                 itensOrcamento[i].unitario = Number(e.target.value) || 0;
               }
               const novoSub = (Number(itensOrcamento[i].qtd) || 0) * (Number(itensOrcamento[i].unitario) || 0);
-              const celSub = corpoOrcamento.querySelector(`[data-subtotal="${i}"]`);
-              if (celSub) celSub.textContent = formatarMoeda(novoSub);
-              recalcularTotais();
+              const elSub = corpoOrcamento.querySelector(`[data-sub="${i}"]`);
+              if (elSub) elSub.textContent = moeda(novoSub);
+              recalcular();
             });
           });
 
@@ -879,143 +806,174 @@
           corpoOrcamento.appendChild(tr);
         });
 
-        recalcularTotais();
+        recalcular();
       }
 
-      function gerarSugestaoSimulada() {
-        const cliente = window.clienteSelecionado;
-        const qtdFotos = window.imagensPedidos.length;
-        itensOrcamento = [
-          { produto: "Item Sugerido 01 (Base Giro)", qtd: 12, unitario: 18.5 },
-          { produto: "Item Sugerido 02 (Reposição)", qtd: 10, unitario: 24.0 },
-          { produto: "Item Sugerido 03 (Complemento)", qtd: 6, unitario: 14.9 }
-        ];
+      document.getElementById("btnAdicionarLinha").addEventListener("click", () => {
+        const codTab = window.clienteSelecionado ? (window.clienteSelecionado.codTabela || window.clienteSelecionado.tabela) : "";
+        itensOrcamento.push({ produto: "", qtd: 1, unitario: encontrarPrecoNaTabela("", codTab) });
         renderizarOrcamento();
-        atualizarStatus(
-          `Sugestão simulada para ${cliente ? cliente.nome : "cliente padrão"} com ${qtdFotos} imagem(ns) anexada(s).`
-        );
-      }
+      });
 
-      async function gerarSugestaoComGemini() {
-        const chave = (apiKeyInput && apiKeyInput.value.trim()) || localStorage.getItem(STORAGE_KEY_API) || "";
+      document.getElementById("btnSimularRegra").addEventListener("click", () => {
+        const codTab = window.clienteSelecionado ? (window.clienteSelecionado.codTabela || window.clienteSelecionado.tabela) : "381";
+        const base = window.produtosTabela.filter((p) => !codTab || String(p.codTabela) === String(codTab).replace(/^tabela\s*/i, ""));
+        const amostra = (base.length ? base : window.produtosTabela).slice(0, 4);
+
+        if (amostra.length) {
+          itensOrcamento = amostra.map((p) => ({
+            produto: p.nome,
+            qtd: 5,
+            unitario: Number(p.precoUn || p.precoCx || 0)
+          }));
+        } else {
+          itensOrcamento = [
+            { produto: "BAT OND CRONY CEBOLA E SALSA 20X100G", qtd: 5, unitario: 5.32 },
+            { produto: "BAT PALHA SULLPER TRADICIONAL 16X200G", qtd: 5, unitario: 7.26 }
+          ];
+        }
+        renderizarOrcamento();
+        atualizarStatus("Sugestão gerada com preços atualizados da aba TABELAS.");
+      });
+
+      document.getElementById("btnGerarIA").addEventListener("click", async () => {
+        const chave = apiKeyInput.value.trim() || localStorage.getItem(STORAGE_KEY_API) || "";
         if (!chave) {
-          atualizarStatus("Informe a Gemini API Key na seção 1 ou use 'Simular / Testar Regra'.");
+          atualizarStatus("Salve a Gemini API Key na seção 1 ou use 'Simular c/ Preços da Tabela'.");
           return;
         }
 
-        btnGerarIA.disabled = true;
-        atualizarStatus("Preparando imagens e consultando a Gemini API...");
+        const btnIA = document.getElementById("btnGerarIA");
+        btnIA.disabled = true;
+        atualizarStatus("Lendo imagens dos pedidos e aplicando preços da aba TABELAS...");
 
         try {
-          const imagensProntas = await window.obterImagensPedidosProntas();
-          const cliente = window.clienteSelecionado;
-          const obs = observacoesPedido ? observacoesPedido.value.trim() : "";
+          const imgs = await window.obterImagensPedidosProntas();
+          const cli = window.clienteSelecionado;
+          const codTab = cli ? (cli.codTabela || cli.tabela) : "";
+          const obs = document.getElementById("observacoesPedido").value.trim();
 
-          const promptTexto = `
-Você é um assistente comercial para sugestão de pedido no varejo.
-Cliente selecionado: ${cliente ? `${cliente.nome} (CNPJ: ${cliente.cnpj || "-"}, ${cliente.tabela || "-"})` : "Não informado"}.
-Observações do vendedor: ${obs || "Nenhuma"}.
-Quantidade de imagens de pedidos anteriores anexadas: ${imagensProntas.length}.
-
-Retorne SOMENTE um JSON válido no formato:
-{
-  "itens": [
-    { "produto": "Nome do item", "qtd": 10, "unitario": 15.0 }
-  ]
-}
+          const prompt = `
+Analise as imagens de pedidos anteriores e identifique apenas o nome do produto e a quantidade sugerida.
+Não retorne preços de foto. Observações: ${obs || "Nenhuma"}.
+Responda SOMENTE com JSON:
+{ "itens": [ { "produto": "NOME DO PRODUTO", "qtd": 10 } ] }
 `.trim();
 
-          const parts = [{ text: promptTexto }];
-          imagensProntas.forEach((img) => {
-            parts.push({
-              inlineData: {
-                mimeType: img.mimeType,
-                data: img.data
-              }
-            });
-          });
+          const parts = [{ text: prompt }];
+          imgs.forEach((im) => parts.push({ inlineData: { mimeType: im.mimeType, data: im.data } }));
 
-          const resposta = await fetch(
+          const resp = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(chave)}`,
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ role: "user", parts }]
-              })
+              body: JSON.stringify({ contents: [{ role: "user", parts }] })
             }
           );
+          const dados = await resp.json();
+          if (!resp.ok) throw new Error(dados?.error?.message || `HTTP ${resp.status}`);
 
-          const dados = await resposta.json();
-          if (!resposta.ok) {
-            throw new Error(dados?.error?.message || `Erro HTTP ${resposta.status}`);
+          const txt = dados?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+          const parsed = JSON.parse(txt.replace(/```json|```/gi, "").trim());
+
+          if (!Array.isArray(parsed.itens) || !parsed.itens.length) {
+            throw new Error("A IA não retornou itens.");
           }
 
-          const textoResposta =
-            dados?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-          const jsonLimpo = textoResposta.replace(/```json|```/gi, "").trim();
-          const parsed = JSON.parse(jsonLimpo);
-
-          if (Array.isArray(parsed.itens) && parsed.itens.length) {
-            itensOrcamento = parsed.itens.map((it) => ({
-              produto: String(it.produto || "Item"),
+          itensOrcamento = parsed.itens.map((it) => {
+            const nomeProd = String(it.produto || "").trim();
+            return {
+              produto: nomeProd,
               qtd: Number(it.qtd) || 1,
-              unitario: Number(it.unitario) || 0
-            }));
-            renderizarOrcamento();
-            atualizarStatus(`Sugestão gerada com IA (${itensOrcamento.length} item(ns)).`);
-          } else {
-            throw new Error("A resposta da IA não retornou itens válidos.");
-          }
-        } catch (err) {
-          atualizarStatus(`Falha ao gerar com IA: ${err.message}`);
-        } finally {
-          btnGerarIA.disabled = false;
-        }
-      }
-
-      if (btnAdicionarLinha) {
-        btnAdicionarLinha.addEventListener("click", () => {
-          itensOrcamento.push({ produto: "", qtd: 1, unitario: 0 });
-          renderizarOrcamento();
-        });
-      }
-
-      if (btnSimularRegra) {
-        btnSimularRegra.addEventListener("click", gerarSugestaoSimulada);
-      }
-
-      if (btnGerarIA) {
-        btnGerarIA.addEventListener("click", gerarSugestaoComGemini);
-      }
-
-      if (btnCopiarResumo) {
-        btnCopiarResumo.addEventListener("click", async () => {
-          const cliente = window.clienteSelecionado;
-          const linhas = itensOrcamento.map((it) => {
-            const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
-            return `- ${it.produto || "Item"} | Qtd: ${it.qtd} | Unit: ${formatarMoeda(it.unitario)} | Sub: ${formatarMoeda(sub)}`;
+              unitario: encontrarPrecoNaTabela(nomeProd, codTab)
+            };
           });
-          const total = itensOrcamento.reduce(
-            (acc, it) => acc + (Number(it.qtd) || 0) * (Number(it.unitario) || 0),
-            0
-          );
-          const texto = [
-            `Cliente: ${cliente ? `${cliente.nome} (${cliente.tabela || "-"})` : "Não selecionado"}`,
-            ...linhas,
-            `Total: ${formatarMoeda(total)}`
-          ].join("\n");
 
-          try {
-            await navigator.clipboard.writeText(texto);
-            atualizarStatus("Resumo do orçamento copiado para a área de transferência.");
-          } catch {
-            atualizarStatus("Não foi possível copiar automaticamente neste navegador.");
-          }
+          renderizarOrcamento();
+          atualizarStatus(`Sugestão pronta com ${itensOrcamento.length} item(ns) e preços da aba TABELAS.`);
+        } catch (err) {
+          atualizarStatus(`Erro: ${err.message}`);
+        } finally {
+          btnIA.disabled = false;
+        }
+      });
+
+      document.getElementById("btnGerarLinkCurto").addEventListener("click", async () => {
+        if (!itensOrcamento.length) {
+          atualizarStatus("Adicione ou gere itens no orçamento antes de gerar o link.");
+          return;
+        }
+
+        const btnLink = document.getElementById("btnGerarLinkCurto");
+        btnLink.disabled = true;
+        atualizarStatus("Gerando link curto para o cliente...");
+
+        try {
+          const baseUrl = `${window.location.origin}${window.location.pathname}`;
+          const resp = await fetch(URL_WEB_APP, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              baseUrl: baseUrl,
+              cliente: window.clienteSelecionado || { nome: "CLIENTE", cnpj: "", tabela: "", pagamento: "" },
+              observacoes: document.getElementById("observacoesPedido").value.trim(),
+              itens: itensOrcamento
+            })
+          });
+          const data = await resp.json();
+          if (!data || !data.ok) throw new Error(data?.erro || "Falha ao gerar link.");
+
+          const linkFinal = data.linkCurto || data.linkLongo;
+          boxLinkCurto.style.display = "block";
+          boxLinkCurto.innerHTML = `
+            <strong>Link Curto Gerado para o Cliente:</strong><br />
+            <div class="row" style="margin-top:8px;">
+              <input type="text" id="inputLinkCurtoGerado" value="${linkFinal}" readonly style="flex:1 1 220px;" />
+              <button type="button" id="btnCopiarLinkCurto" class="btn-accent">Copiar Link</button>
+              <a href="${linkFinal}" target="_blank" style="text-decoration:none;">
+                <button type="button" class="btn-primary">Abrir Link</button>
+              </a>
+            </div>
+          `;
+
+          document.getElementById("btnCopiarLinkCurto").addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(linkFinal);
+              atualizarStatus("Link curto copiado!");
+            } catch {
+              atualizarStatus("Selecione e copie o link do campo.");
+            }
+          });
+
+          atualizarStatus("Link curto pronto para enviar ao cliente.");
+        } catch (err) {
+          atualizarStatus(`Erro ao gerar link curto: ${err.message}`);
+        } finally {
+          btnLink.disabled = false;
+        }
+      });
+
+      document.getElementById("btnCopiarResumo").addEventListener("click", async () => {
+        const cli = window.clienteSelecionado;
+        const linhas = itensOrcamento.map((it) => {
+          const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
+          return `- ${it.produto} | Qtd: ${it.qtd} | Unit: ${moeda(it.unitario)} | Sub: ${moeda(sub)}`;
         });
-      }
+        const total = itensOrcamento.reduce((a, b) => a + (Number(b.qtd) || 0) * (Number(b.unitario) || 0), 0);
+        const texto = [
+          `Cliente: ${cli ? `${cli.nome} (${cli.tabela || "-"})` : "Não selecionado"}`,
+          ...linhas,
+          `Total: ${moeda(total)}`
+        ].join("\n");
+        try {
+          await navigator.clipboard.writeText(texto);
+          atualizarStatus("Resumo copiado.");
+        } catch {
+          atualizarStatus("Não foi possível copiar automaticamente.");
+        }
+      });
 
-      atualizarMiniaturasPedido();
       renderizarOrcamento();
     })();
   </script>
