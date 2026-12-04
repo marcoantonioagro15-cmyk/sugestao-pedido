@@ -461,20 +461,14 @@
   <script>
     (() => {
       // =======================================================================
-      // 1. ESTADO GLOBAL E DADOS INICIAIS
+      // 1. ESTADO GLOBAL E CARREGAMENTO DA ABA "CLIENTE"
       // =======================================================================
       const STORAGE_KEY_API = "gemini_api_key_sugestao_pedido";
-      // Se tiver a URL do seu Web App de clientes, cole abaixo; senão mantém os exemplos
-      const URL_WEB_APP_CLIENTES = "";
+      const URL_WEB_APP_CLIENTES = "https://script.google.com/macros/s/AKfycbxivwokGGBvwVAqY_M4E5FUtvDOE8Hedag9XkIzMdXAJSgCYjgNJVIvzlcxMH8GEUc/exec";
 
       window.clientes = Array.isArray(window.clientes) && window.clientes.length
         ? window.clientes
-        : [
-            { id: "1", nome: "MERCADINHO LEVE MAIS", cnpj: "47768300000189", tabela: "Tabela 439" },
-            { id: "2", nome: "SM NOVO MIX", cnpj: "24873794000166", tabela: "Tabela 440" },
-            { id: "3", nome: "LIRA DOCES E BEBIDAS", cnpj: "21684573000151", tabela: "Tabela 441" },
-            { id: "4", nome: "EMPORIO CANCUN LTDA", cnpj: "68824573000173", tabela: "Tabela 022" }
-          ];
+        : [];
 
       window.clienteSelecionado = window.clienteSelecionado || null;
       window.imagensPedidos = Array.isArray(window.imagensPedidos) ? window.imagensPedidos : [];
@@ -535,9 +529,10 @@
 
         if (cardCliente) {
           cardCliente.innerHTML = `
-            <strong>Cliente:</strong> ${cliente.nome || cliente.razaoSocial || "-"}<br />
+            <strong>Cliente:</strong> ${cliente.nome || "-"}<br />
             <strong>CNPJ:</strong> ${cliente.cnpj || "-"}<br />
             <strong>Tabela Atribuída:</strong> ${cliente.tabela || "-"}
+            ${cliente.pagamento ? `<br /><strong>Pagamento:</strong> ${cliente.pagamento}` : ""}
           `;
         }
       }
@@ -550,13 +545,13 @@
         const baseClientes = Array.isArray(window.clientes) ? window.clientes : [];
 
         if (!baseClientes.length) {
-          listaClientesEl.innerHTML = `<div class="info-box">Nenhum cliente carregado na lista.</div>`;
+          listaClientesEl.innerHTML = `<div class="info-box">Carregando clientes ou lista vazia.</div>`;
           return;
         }
 
         const filtrados = baseClientes.filter((c) => {
           const alvo = normalizarTexto(
-            `${c.nome || ""} ${c.razaoSocial || ""} ${c.fantasia || ""} ${c.cnpj || ""} ${c.tabela || ""}`
+            `${c.nome || ""} ${c.cnpj || ""} ${c.tabela || ""} ${c.pagamento || ""}`
           );
           const matchTexto = !queryTexto || alvo.includes(queryTexto);
           const cnpjLimpo = apenasDigitos(c.cnpj || "");
@@ -569,14 +564,14 @@
           return;
         }
 
-        const limiteExibicao = filtrados.slice(0, 40);
+        const limiteExibicao = filtrados.slice(0, 60);
 
         listaClientesEl.innerHTML = limiteExibicao
           .map(
             (c, idx) => `
               <button type="button" class="client-option" data-index="${idx}">
-                <strong>${c.nome || c.razaoSocial || "Cliente sem nome"}</strong><br />
-                <small>CNPJ: ${c.cnpj || "-"} • ${c.tabela || "-"}</small>
+                <strong>${c.nome || "Cliente sem nome"}</strong><br />
+                <small>CNPJ: ${c.cnpj || "-"} • ${c.tabela || "-"}${c.pagamento ? ` • ${c.pagamento}` : ""}</small>
               </button>
             `
           )
@@ -588,7 +583,7 @@
             if (!escolhido) return;
             aplicarClienteSelecionado(escolhido);
             if (inputBuscaCliente) {
-              inputBuscaCliente.value = `${escolhido.nome || escolhido.razaoSocial || ""} — ${escolhido.tabela || ""}`.trim();
+              inputBuscaCliente.value = `${escolhido.nome || ""} — ${escolhido.tabela || ""}`.trim();
             }
             listaClientesEl.innerHTML = "";
           });
@@ -622,7 +617,7 @@
             inputBuscaCliente.focus();
           }
           if (cardCliente) {
-            cardCliente.innerHTML = "Nenhum cliente selecionado. Toque na lupa para pesquisar por nome, CNPJ ou tabela.";
+            cardCliente.innerHTML = `${window.clientes.length} cliente(s) carregado(s). Toque na lupa para pesquisar por nome, CNPJ ou tabela.`;
           }
           renderizarClientesFiltrados("");
         });
@@ -636,7 +631,10 @@
       });
 
       if (URL_WEB_APP_CLIENTES) {
-        fetch(`${URL_WEB_APP_CLIENTES}?action=clientes&todos=1`, { cache: "no-store" })
+        if (cardCliente) {
+          cardCliente.innerHTML = "Carregando todos os clientes da aba CLIENTE...";
+        }
+        fetch(URL_WEB_APP_CLIENTES, { cache: "no-store" })
           .then((resp) => resp.json())
           .then((data) => {
             const listaBruta = Array.isArray(data)
@@ -647,17 +645,25 @@
             if (listaBruta.length) {
               window.clientes = listaBruta.map((c, idx) => ({
                 id: String(c.id || idx + 1),
-                nome: String(c.nome || c.cliente || c.razaoSocial || c.razao_social || "").trim(),
+                nome: String(c.nome || c.cliente || "").trim(),
                 cnpj: String(c.cnpj || "").trim(),
-                tabela: String(c.tabela || c.tabelaPreco || c.tabela_preco || "").trim()
+                tabela: String(c.tabela || "").trim(),
+                pagamento: String(c.pagamento || "").trim()
               }));
               window.atualizarClientesBusca(window.clientes);
               if (cardCliente && !window.clienteSelecionado) {
-                cardCliente.innerHTML = `${window.clientes.length} cliente(s) carregado(s). Toque na lupa para pesquisar por nome, CNPJ ou tabela.`;
+                cardCliente.innerHTML = `${window.clientes.length} cliente(s) carregado(s) da aba CLIENTE. Toque na lupa para pesquisar.`;
               }
+            } else if (cardCliente) {
+              cardCliente.innerHTML = "Nenhum cliente retornado pela aba CLIENTE.";
             }
           })
-          .catch((err) => console.warn("Não foi possível carregar clientes remotos:", err));
+          .catch((err) => {
+            console.warn("Erro ao carregar clientes da planilha:", err);
+            if (cardCliente && !window.clienteSelecionado) {
+              cardCliente.innerHTML = "Não foi possível carregar os clientes da aba CLIENTE. Verifique se o Web App está publicado como 'Qualquer pessoa'.";
+            }
+          });
       }
 
       // =======================================================================
