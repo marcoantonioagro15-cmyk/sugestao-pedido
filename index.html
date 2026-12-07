@@ -251,6 +251,19 @@
       font-size: 0.82rem;
     }
 
+    .validade-badge.expirado {
+      background: #fecaca;
+      color: #7f1d1d;
+    }
+
+    .expired-box {
+      background: rgba(220, 38, 38, 0.14);
+      border: 1px solid var(--danger);
+      border-radius: var(--radius);
+      padding: 16px;
+      color: #fecaca;
+    }
+
     .item-card-cliente {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -325,6 +338,68 @@
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
+      }
+
+      function interpretarDataValidade(valor) {
+        if (!valor) return null;
+        if (valor instanceof Date) {
+          return Number.isNaN(valor.getTime()) ? null : valor;
+        }
+        if (typeof valor === "number") {
+          const d = new Date(valor);
+          return Number.isNaN(d.getTime()) ? null : d;
+        }
+        const s = String(valor).trim();
+        if (!s) return null;
+
+        // Formato BR: dd/mm/aaaa ou dd/mm/aaaa hh:mm[:ss]
+        const brMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+        if (brMatch) {
+          const dia = Number(brMatch[1]);
+          const mes = Number(brMatch[2]) - 1;
+          const ano = Number(brMatch[3]);
+          const hora = Number(brMatch[4] || 0);
+          const min = Number(brMatch[5] || 0);
+          const seg = Number(brMatch[6] || 0);
+          const d = new Date(ano, mes, dia, hora, min, seg);
+          return Number.isNaN(d.getTime()) ? null : d;
+        }
+
+        const direto = new Date(s);
+        return Number.isNaN(direto.getTime()) ? null : direto;
+      }
+
+      function avaliarValidadePedido(pedido = {}) {
+        const agora = Date.now();
+        const vinteQuatroHorasMs = 24 * 60 * 60 * 1000;
+
+        if (pedido.expirado === true) {
+          return { expirado: true, textoValidade: pedido.validoAte ? `Expirado em ${pedido.validoAte}` : "Expirado (24h)" };
+        }
+
+        const dataExp = interpretarDataValidade(pedido.expiraEm || pedido.validadeAte || pedido.validoAte);
+        if (dataExp) {
+          const expirado = agora > dataExp.getTime();
+          return {
+            expirado,
+            textoValidade: pedido.validoAte ? String(pedido.validoAte) : dataExp.toLocaleString("pt-BR")
+          };
+        }
+
+        const dataCriacao = interpretarDataValidade(pedido.criadoEm || pedido.dataCriacao || pedido.createdAt);
+        if (dataCriacao) {
+          const limite24h = dataCriacao.getTime() + vinteQuatroHorasMs;
+          const expirado = agora > limite24h;
+          return {
+            expirado,
+            textoValidade: pedido.validoAte ? String(pedido.validoAte) : new Date(limite24h).toLocaleString("pt-BR")
+          };
+        }
+
+        return {
+          expirado: false,
+          textoValidade: pedido.validoAte ? String(pedido.validoAte) : "24h"
+        };
       }
 
       function extrairIdDrive(url = "") {
@@ -419,8 +494,10 @@
           });
 
         function renderizarTelaCliente(pedido) {
-          let itens = Array.isArray(pedido.itens) ? pedido.itens.map((x) => ({ ...x })) : [];
+          let itens = Array.isArray(pedido.itens) ? pedido.itens.map((x, idx) => ({ ...x, _idx: idx })) : [];
           const cli = pedido.cliente || {};
+          const statusValidade = avaliarValidadePedido(pedido);
+          const expirado = statusValidade.expirado;
 
           function calcularTotal() {
             return itens.reduce((acc, it) => acc + (Number(it.qtd) || 0) * (Number(it.unitario) || 0), 0);
@@ -443,66 +520,128 @@
             ].join("\n");
           }
 
-          function desenhar(filtro = "") {
+          function montarHtmlItens(filtro = "") {
             const termo = normalizar(filtro);
-            const filtrados = itens
-              .map((it, idx) => ({ it, idx }))
-              .filter(({ it }) => !termo || normalizar(`${it.codigo || ""} ${it.produto}`).includes(termo));
+            const filtrados = itens.filter((it) => !termo || normalizar(`${it.codigo || ""} ${it.produto}`).includes(termo));
 
-            root.innerHTML = `
-              <div class="client-view-banner">
-                <h1 style="margin:0 0 4px;font-size:1.2rem;">SUGESTÃO DE PEDIDO</h1>
-                <p style="margin:0;font-size:0.88rem;opacity:0.92;">Ajuste as quantidades abaixo e finalize seu pedido.</p>
+            if (!filtrados.length) {
+              return `<div class="info-box">Nenhum item encontrado para o filtro informado.</div>`;
+            }
+
+            return filtrados.map((it) => {
+              const idx = it._idx;
+              const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
+              const srcImg = resolverImagemPorCodigo(it) || IMG_FALLBACK;
+              const onErr = criarHandlerErroImagem(it.imagem || "");
+              const disabledAttr = expirado ? "disabled" : "";
+              return `
+                <div class="item-card-cliente">
+                  <div style="display:flex;gap:12px;align-items:center;">
+                    <img class="prod-img-cliente" src="${srcImg}" alt="${escaparHtml(it.produto)}" onerror="${onErr}" />
+                    <div style="flex:1;">
+                      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+                        <strong>${escaparHtml(it.produto)}</strong>
+                        <span style="color:var(--muted);font-size:0.8rem;">Cód: ${escaparHtml(it.codigo || "-")}</span>
+                      </div>
+                      <div style="font-size:0.88rem;color:#cbd5e1;margin-top:4px;">Valor: <strong>${moeda(it.unitario)}</strong></div>
+                    </div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div class="qty-controls">
+                      <button type="button" class="btn-ghost" data-menos="${idx}" style="min-width:38px;" ${disabledAttr}>-</button>
+                      <input type="number" min="0" step="1" value="${it.qtd}" data-qtd-input="${idx}" ${disabledAttr} />
+                      <button type="button" class="btn-ghost" data-mais="${idx}" style="min-width:38px;" ${disabledAttr}>+</button>
+                    </div>
+                    <div style="text-align:right;">
+                      <div style="font-size:0.78rem;color:var(--muted);">Subtotal</div>
+                      <strong id="subCliente_${idx}">${moeda(sub)}</strong>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("");
+          }
+
+          function vincularEventosItens() {
+            const listaEl = document.getElementById("listaItensCliente");
+            if (!listaEl || expirado) return;
+
+            listaEl.querySelectorAll("[data-menos]").forEach((b) => {
+              b.addEventListener("click", () => {
+                const i = Number(b.dataset.menos);
+                itens[i].qtd = Math.max(0, (Number(itens[i].qtd) || 0) - 1);
+                atualizarListaMantendoBusca();
+              });
+            });
+
+            listaEl.querySelectorAll("[data-mais]").forEach((b) => {
+              b.addEventListener("click", () => {
+                const i = Number(b.dataset.mais);
+                itens[i].qtd = (Number(itens[i].qtd) || 0) + 1;
+                atualizarListaMantendoBusca();
+              });
+            });
+
+            listaEl.querySelectorAll("[data-qtd-input]").forEach((inp) => {
+              inp.addEventListener("input", (e) => {
+                const i = Number(e.target.dataset.qtdInput);
+                itens[i].qtd = Math.max(0, Number(e.target.value) || 0);
+                const elSub = document.getElementById(`subCliente_${i}`);
+                if (elSub) elSub.textContent = moeda(itens[i].qtd * (Number(itens[i].unitario) || 0));
+                const elTot = document.getElementById("totalClienteGeral");
+                if (elTot) elTot.textContent = moeda(calcularTotal());
+              });
+            });
+          }
+
+          function atualizarListaMantendoBusca() {
+            const filtroInput = document.getElementById("filtroClienteProd");
+            const listaEl = document.getElementById("listaItensCliente");
+            const elTot = document.getElementById("totalClienteGeral");
+            if (listaEl) {
+              listaEl.innerHTML = montarHtmlItens(filtroInput ? filtroInput.value : "");
+              vincularEventosItens();
+            }
+            if (elTot) {
+              elTot.textContent = moeda(calcularTotal());
+            }
+          }
+
+          root.innerHTML = `
+            <div class="client-view-banner">
+              <h1 style="margin:0 0 4px;font-size:1.2rem;">SUGESTÃO DE PEDIDO</h1>
+              <p style="margin:0;font-size:0.88rem;opacity:0.92;">
+                ${expirado ? "Este link expirou após o prazo de 24 horas." : "Ajuste as quantidades abaixo e finalize seu pedido."}
+              </p>
+            </div>
+
+            <div class="client-meta">
+              <div><strong>CLIENTE:</strong> ${escaparHtml(cli.nome || "-")}</div>
+              <div><strong>CNPJ:</strong> ${escaparHtml(cli.cnpj || "-")}</div>
+              <div><strong>DATA:</strong> ${escaparHtml(pedido.criadoEm || "-")}</div>
+              <div><strong>FORMA DE PAG.:</strong> ${escaparHtml(cli.pagamento || "PADRÃO")}</div>
+              <div><strong>TABELA:</strong> ${escaparHtml(cli.tabela || "-")}</div>
+              <div class="validade-badge ${expirado ? "expirado" : ""}">
+                ${expirado ? `Expirado (${escaparHtml(statusValidade.textoValidade)})` : `Válido até ${escaparHtml(statusValidade.textoValidade)}`}
               </div>
+              <p style="margin:10px 0 0;font-size:0.84rem;color:var(--muted);">
+                Altere apenas a quantidade (QTD). Os valores são calculados automaticamente conforme sua tabela.
+              </p>
+            </div>
 
-              <div class="client-meta">
-                <div><strong>CLIENTE:</strong> ${escaparHtml(cli.nome || "-")}</div>
-                <div><strong>CNPJ:</strong> ${escaparHtml(cli.cnpj || "-")}</div>
-                <div><strong>DATA:</strong> ${escaparHtml(pedido.criadoEm || "-")}</div>
-                <div><strong>FORMA DE PAG.:</strong> ${escaparHtml(cli.pagamento || "PADRÃO")}</div>
-                <div><strong>TABELA:</strong> ${escaparHtml(cli.tabela || "-")}</div>
-                <div class="validade-badge">Válido até ${escaparHtml(pedido.validoAte || "24h")}</div>
-                <p style="margin:10px 0 0;font-size:0.84rem;color:var(--muted);">
-                  Altere apenas a quantidade (QTD). Os valores são calculados automaticamente conforme sua tabela.
-                </p>
+            ${expirado ? `
+              <div class="expired-box">
+                <strong>Acesso encerrado (prazo de 24 horas atingido).</strong><br />
+                Solicite uma nova sugestão de pedido atualizada ao consultor comercial.
               </div>
-
+            ` : `
               <div class="search-input-wrap">
                 <span class="search-icon">🔍</span>
-                <input type="search" id="filtroClienteProd" value="${escaparHtml(filtro)}" placeholder="Buscar código ou produto..." />
+                <input type="search" id="filtroClienteProd" placeholder="Buscar código ou produto..." autocomplete="off" />
               </div>
 
               <div id="listaItensCliente" style="display:flex;flex-direction:column;gap:10px;">
-                ${filtrados.map(({ it, idx }) => {
-                  const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
-                  const srcImg = resolverImagemPorCodigo(it) || IMG_FALLBACK;
-                  const onErr = criarHandlerErroImagem(it.imagem || "");
-                  return `
-                    <div class="item-card-cliente">
-                      <div style="display:flex;gap:12px;align-items:center;">
-                        <img class="prod-img-cliente" src="${srcImg}" alt="${escaparHtml(it.produto)}" onerror="${onErr}" />
-                        <div style="flex:1;">
-                          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
-                            <strong>${escaparHtml(it.produto)}</strong>
-                            <span style="color:var(--muted);font-size:0.8rem;">Cód: ${escaparHtml(it.codigo || "-")}</span>
-                          </div>
-                          <div style="font-size:0.88rem;color:#cbd5e1;margin-top:4px;">Valor: <strong>${moeda(it.unitario)}</strong></div>
-                        </div>
-                      </div>
-                      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                        <div class="qty-controls">
-                          <button type="button" class="btn-ghost" data-menos="${idx}" style="min-width:38px;">-</button>
-                          <input type="number" min="0" step="1" value="${it.qtd}" data-qtd-input="${idx}" />
-                          <button type="button" class="btn-ghost" data-mais="${idx}" style="min-width:38px;">+</button>
-                        </div>
-                        <div style="text-align:right;">
-                          <div style="font-size:0.78rem;color:var(--muted);">Subtotal</div>
-                          <strong id="subCliente_${idx}">${moeda(sub)}</strong>
-                        </div>
-                      </div>
-                    </div>
-                  `;
-                }).join("")}
+                ${montarHtmlItens("")}
               </div>
 
               <div class="card">
@@ -516,38 +655,18 @@
                 </div>
                 <div id="msgClienteConfirmacao" class="status-msg"></div>
               </div>
-            `;
+            `}
+          `;
 
-            document.getElementById("filtroClienteProd").addEventListener("input", (e) => {
-              desenhar(e.target.value);
-            });
-
-            root.querySelectorAll("[data-menos]").forEach((b) => {
-              b.addEventListener("click", () => {
-                const i = Number(b.dataset.menos);
-                itens[i].qtd = Math.max(0, (Number(itens[i].qtd) || 0) - 1);
-                desenhar(document.getElementById("filtroClienteProd").value);
+          if (!expirado) {
+            const filtroInput = document.getElementById("filtroClienteProd");
+            if (filtroInput) {
+              filtroInput.addEventListener("input", () => {
+                atualizarListaMantendoBusca();
               });
-            });
+            }
 
-            root.querySelectorAll("[data-mais]").forEach((b) => {
-              b.addEventListener("click", () => {
-                const i = Number(b.dataset.mais);
-                itens[i].qtd = (Number(itens[i].qtd) || 0) + 1;
-                desenhar(document.getElementById("filtroClienteProd").value);
-              });
-            });
-
-            root.querySelectorAll("[data-qtd-input]").forEach((inp) => {
-              inp.addEventListener("input", (e) => {
-                const i = Number(e.target.dataset.qtdInput);
-                itens[i].qtd = Math.max(0, Number(e.target.value) || 0);
-                const elSub = document.getElementById(`subCliente_${i}`);
-                if (elSub) elSub.textContent = moeda(itens[i].qtd * (Number(itens[i].unitario) || 0));
-                const elTot = document.getElementById("totalClienteGeral");
-                if (elTot) elTot.textContent = moeda(calcularTotal());
-              });
-            });
+            vincularEventosItens();
 
             document.getElementById("btnConfirmarPedidoCliente").addEventListener("click", async () => {
               const btnConf = document.getElementById("btnConfirmarPedidoCliente");
@@ -556,7 +675,9 @@
               msgEl.textContent = "Salvando pedido confirmado na pasta 2 SUGESTÃO EDITÁVEL...";
 
               try {
-                const itensAtivos = itens.filter((it) => (Number(it.qtd) || 0) > 0);
+                const itensAtivos = itens
+                  .filter((it) => (Number(it.qtd) || 0) > 0)
+                  .map(({ _idx, ...rest }) => rest);
                 const resp = await fetch(URL_WEB_APP, {
                   method: "POST",
                   headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -586,8 +707,6 @@
               window.open(urlZap, "_blank");
             });
           }
-
-          desenhar("");
         }
         return;
       }
