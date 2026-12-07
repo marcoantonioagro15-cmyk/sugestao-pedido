@@ -292,8 +292,9 @@
   <script>
     (() => {
       const STORAGE_KEY_API = "gemini_api_key_sugestao_pedido";
-      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbx4LBZbX2xrtMolPOAd4s2fxfDzyuz7kXozL-f613GUyARUuE0AsvC8HdB1quhCuBU/exec";
+      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbxuty5845mUyPFj_FAjOaDzN2I5gNaqeLPPuYa9Grpt07c2CeRCZRspWFha6Fns1Xs/exec";
       const WHATSAPP_VENDEDOR = "5562999678523";
+      const PRAZO_VALIDADE_MS = 24 * 60 * 60 * 1000;
       const IMG_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(
         `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#e2e8f0"/><path d="M22 18h20l3 6v22a2 2 0 0 1-2 2H21a2 2 0 0 1-2-2V24l3-6z" fill="#64748b"/><circle cx="32" cy="34" r="6" fill="#f8fafc"/></svg>`
       );
@@ -352,8 +353,7 @@
         const s = String(valor).trim();
         if (!s) return null;
 
-        // Formato BR: dd/mm/aaaa ou dd/mm/aaaa hh:mm[:ss]
-        const brMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+        const brMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s*(?:-|às)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/i);
         if (brMatch) {
           const dia = Number(brMatch[1]);
           const mes = Number(brMatch[2]) - 1;
@@ -369,37 +369,31 @@
         return Number.isNaN(direto.getTime()) ? null : direto;
       }
 
-      function avaliarValidadePedido(pedido = {}) {
+      function avaliarValidadePedido(pedido = {}, forcarExpirado = false) {
         const agora = Date.now();
-        const vinteQuatroHorasMs = 24 * 60 * 60 * 1000;
+        let limiteMs = null;
 
-        if (pedido.expirado === true) {
-          return { expirado: true, textoValidade: pedido.validoAte ? `Expirado em ${pedido.validoAte}` : "Expirado (24h)" };
-        }
-
-        const dataExp = interpretarDataValidade(pedido.expiraEm || pedido.validadeAte || pedido.validoAte);
+        const dataExp = interpretarDataValidade(pedido.expiraEm || pedido.validadeAte);
         if (dataExp) {
-          const expirado = agora > dataExp.getTime();
-          return {
-            expirado,
-            textoValidade: pedido.validoAte ? String(pedido.validoAte) : dataExp.toLocaleString("pt-BR")
-          };
+          limiteMs = dataExp.getTime();
         }
 
-        const dataCriacao = interpretarDataValidade(pedido.criadoEm || pedido.dataCriacao || pedido.createdAt);
-        if (dataCriacao) {
-          const limite24h = dataCriacao.getTime() + vinteQuatroHorasMs;
-          const expirado = agora > limite24h;
-          return {
-            expirado,
-            textoValidade: pedido.validoAte ? String(pedido.validoAte) : new Date(limite24h).toLocaleString("pt-BR")
-          };
+        if (limiteMs === null) {
+          const dataCriacao = interpretarDataValidade(pedido.criadoEm || pedido.dataCriacao || pedido.createdAt);
+          if (dataCriacao) {
+            limiteMs = dataCriacao.getTime() + PRAZO_VALIDADE_MS;
+          }
         }
 
-        return {
-          expirado: false,
-          textoValidade: pedido.validoAte ? String(pedido.validoAte) : "24h"
-        };
+        const expiradoPorTempo = limiteMs !== null ? agora > limiteMs : false;
+        const expirado = Boolean(forcarExpirado || pedido.expirado === true || expiradoPorTempo);
+
+        let textoValidade = pedido.validoAte ? String(pedido.validoAte) : "24h";
+        if (!pedido.validoAte && limiteMs !== null) {
+          textoValidade = new Date(limiteMs).toLocaleString("pt-BR");
+        }
+
+        return { expirado, textoValidade };
       }
 
       function extrairIdDrive(url = "") {
@@ -483,20 +477,27 @@
             if (resTab && resTab.ok && Array.isArray(resTab.produtos)) {
               window.produtosTabela = resTab.produtos;
             }
-            if (!res || !res.ok || !res.pedido) {
+            if (res && res.pedido) {
+              renderizarTelaCliente(res.pedido, Boolean(res.expirado));
+              return;
+            }
+            if (res && res.expirado) {
+              renderizarTelaCliente({ id: idPedidoCliente, expirado: true }, true);
+              return;
+            }
+            if (!res || !res.ok) {
               root.innerHTML = `<div class="card">Sugestão não encontrada ou link inválido.</div>`;
               return;
             }
-            renderizarTelaCliente(res.pedido);
           })
           .catch(() => {
             root.innerHTML = `<div class="card">Erro ao carregar a sugestão de pedido.</div>`;
           });
 
-        function renderizarTelaCliente(pedido) {
+        function renderizarTelaCliente(pedido, forcarExpirado = false) {
           let itens = Array.isArray(pedido.itens) ? pedido.itens.map((x, idx) => ({ ...x, _idx: idx })) : [];
           const cli = pedido.cliente || {};
-          const statusValidade = avaliarValidadePedido(pedido);
+          const statusValidade = avaliarValidadePedido(pedido, forcarExpirado);
           const expirado = statusValidade.expirado;
 
           function calcularTotal() {
