@@ -192,6 +192,11 @@
       line-height: 1.3;
     }
 
+    .motivo-alerta {
+      color: #fcd34d;
+      font-weight: 600;
+    }
+
     .prod-img-mini {
       width: 48px;
       height: 48px;
@@ -224,6 +229,19 @@
     }
 
     .status-msg { margin-top: 10px; font-size: 0.88rem; color: #93c5fd; }
+
+    .script-zap-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(5, 150, 105, 0.12);
+      border: 1px solid rgba(5, 150, 105, 0.45);
+    }
+
+    .script-zap-box label {
+      color: #6ee7b7;
+      margin-bottom: 8px;
+    }
 
     .client-view-banner {
       background: #0f3b66;
@@ -303,6 +321,7 @@
       window.produtosTabela = [];
       window.clienteSelecionado = null;
       window.imagensPedidos = [];
+      window.analiseHistorico = null;
 
       const paramsUrl = new URLSearchParams(window.location.search);
       const idPedidoCliente = paramsUrl.get("pedido") || paramsUrl.get("id") || "";
@@ -339,6 +358,14 @@
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
+      }
+
+      function parseDataBR(str) {
+        if (!str) return null;
+        const m = String(str).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (!m) return null;
+        const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+        return Number.isNaN(d.getTime()) ? null : d;
       }
 
       function interpretarDataValidade(valor) {
@@ -801,6 +828,14 @@
           </div>
 
           <div id="boxLinkCurto" class="info-box" style="display:none;margin-top:12px;"></div>
+
+          <div id="boxScriptZap" class="script-zap-box" style="display:none;">
+            <label for="textoScriptZap">💬 Mensagem Pronta de Abordagem (WhatsApp)</label>
+            <textarea id="textoScriptZap" style="min-height:110px;"></textarea>
+            <div class="row" style="margin-top:8px;">
+              <button type="button" id="btnCopiarScriptZap" class="btn-accent">📲 Copiar Mensagem p/ WhatsApp</button>
+            </div>
+          </div>
         </section>
       `;
 
@@ -815,6 +850,8 @@
       const totalGeralOrcamento = document.getElementById("totalGeralOrcamento");
       const statusGeracao = document.getElementById("statusGeracao");
       const boxLinkCurto = document.getElementById("boxLinkCurto");
+      const boxScriptZap = document.getElementById("boxScriptZap");
+      const textoScriptZap = document.getElementById("textoScriptZap");
 
       let itensOrcamento = [];
 
@@ -827,6 +864,69 @@
       function atualizarStatus(msg) {
         statusGeracao.textContent = msg;
       }
+
+      function primeiroNomeCliente() {
+        const cli = window.clienteSelecionado;
+        if (!cli || !cli.nome) return "parceiro";
+        const partes = String(cli.nome).split("-").map((s) => s.trim());
+        const nomePessoa = partes.length > 1 ? partes[1] : partes[0];
+        const primeiro = nomePessoa.split(/\s+/)[0] || "parceiro";
+        return primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase();
+      }
+
+      function nomeLojaCliente() {
+        const cli = window.clienteSelecionado;
+        if (!cli || !cli.nome) return "sua loja";
+        return String(cli.nome).split("-")[0].trim();
+      }
+
+      function atualizarScriptWhatsApp(linkCurto = "") {
+        if (!itensOrcamento.length) {
+          boxScriptZap.style.display = "none";
+          return;
+        }
+
+        const saudacao = `Bom dia ${primeiroNomeCliente()}, tudo bem? Aqui é o Marco da Cicopal.`;
+        const loja = nomeLojaCliente();
+        const analise = window.analiseHistorico;
+        const linkBloco = linkCurto
+          ? `\n\nJá deixei a sugestão montada com sua tabela e prazo nesse link (você pode ajustar as quantidades se quiser): ${linkCurto}`
+          : `\n\nJá deixei uma sugestão enxuta pré-montada com sua tabela para facilitar. Posso te mandar o link para você conferir?`;
+
+        let corpo = "";
+
+        if (analise && analise.diasUltimoPedidoGeral !== null && analise.diasUltimoPedidoGeral >= 55) {
+          // Cenário 1: Cliente Inativo (+55/60 dias)
+          const topItens = itensOrcamento.slice(0, 2).map((i) => i.produto).join(" e ");
+          corpo = `Estava revisando a carteira aqui do DF e vi que faz ${analise.diasUltimoPedidoGeral} dias que não abastecemos a ${loja} (desde ${analise.dataMaisRecenteStr}) — vi que antes você girava bem ${topItens}. Aconteceu algum imprevisto na última entrega ou ficou sem atendimento da rota mesmo?`;
+        } else if (analise && analise.itemMaisTempoSemCompra && analise.itemMaisTempoSemCompra.dias >= 25) {
+          // Cenário 2: Cliente ativo com ruptura de item específico
+          const itemCritico = analise.itemMaisTempoSemCompra;
+          const outros = itensOrcamento
+            .filter((i) => i.codigo !== itemCritico.codigo)
+            .slice(0, 2)
+            .map((i) => i.produto)
+            .join(" e ");
+          const complemento = outros ? `, além da reposição de ${outros}` : "";
+          corpo = `Analisei o histórico da ${loja} e vi que vocês já estão há ${itemCritico.dias} dias sem pedir ${itemCritico.produto} (última compra em ${itemCritico.ultimaDataStr})${complemento} — provavelmente já zerou no expositor ou no depósito.`;
+        } else {
+          // Cenário 3: Reposição preventiva / Cobertura de rota
+          const topItens = itensOrcamento.slice(0, 2).map((i) => i.produto).join(" e ");
+          corpo = `Estou cuidando do atendimento da ${loja} aqui no DF para não faltar produto no seu expositor. Vi no seu histórico que o giro forte aí é de ${topItens}. Manda uma foto rápida de como está o expositor hoje (não precisa arrumar nada) e me diz se sobrou alguma caixa fechada lá atrás no depósito.`;
+        }
+
+        textoScriptZap.value = `${saudacao}\n\n${corpo}${linkBloco}`;
+        boxScriptZap.style.display = "block";
+      }
+
+      document.getElementById("btnCopiarScriptZap").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(textoScriptZap.value);
+          atualizarStatus("Mensagem para WhatsApp copiada!");
+        } catch {
+          atualizarStatus("Selecione e copie a mensagem no campo abaixo.");
+        }
+      });
 
       function sincronizarItemPeloCodigo(item, codTabelaCliente) {
         const encontrado = buscarItemPorCodigoNaTabela(item.codigo, codTabelaCliente, item.tipoPreco || "CX");
@@ -855,6 +955,8 @@
           const codTab = cli.codTabela || cli.tabela;
           itensOrcamento = itensOrcamento.map((it) => sincronizarItemPeloCodigo({ ...it }, codTab));
           renderizarOrcamento();
+          const linkExistente = document.getElementById("inputLinkCurtoGerado")?.value || "";
+          atualizarScriptWhatsApp(linkExistente);
         }
       }
 
@@ -1015,8 +1117,9 @@
           const sub = (Number(it.qtd) || 0) * (Number(it.unitario) || 0);
           const srcImg = resolverImagemPorCodigo(it) || IMG_FALLBACK;
           const onErr = criarHandlerErroImagem(it.imagem || "");
+          const classeAlerta = (it.diasSemComprar && it.diasSemComprar >= 30) ? " motivo-alerta" : "";
           const motivoHtml = it.motivo
-            ? `<div class="motivo-item">💡 ${escaparHtml(it.motivo)}</div>`
+            ? `<div class="motivo-item${classeAlerta}">💡 ${escaparHtml(it.motivo)}</div>`
             : "";
 
           const tr = document.createElement("tr");
@@ -1087,8 +1190,11 @@
 
       document.getElementById("btnLimparSugestao").addEventListener("click", () => {
         itensOrcamento = [];
+        window.analiseHistorico = null;
         boxLinkCurto.style.display = "none";
         boxLinkCurto.innerHTML = "";
+        boxScriptZap.style.display = "none";
+        textoScriptZap.value = "";
         renderizarOrcamento();
         atualizarStatus("Sugestão limpa.");
       });
@@ -1106,16 +1212,28 @@
             qtd: 1,
             unitario: Number(p.precoCx || p.precoUn || 0),
             imagem: p.imagem || "",
-            motivo: idx === 0 ? "Recorrente nos pedidos anteriores" : "Oportunidade / ausente no pedido recente"
+            diasSemComprar: idx === 0 ? 48 : 18,
+            motivo: idx === 0 ? "Há 48 dia(s) sem pedir • Recorrente (2x)" : "Há 18 dia(s) sem pedir • Giro contínuo"
           }));
         } else {
           itensOrcamento = [
-            { codigo: "20020332", produto: "SALG MILHO ANELITOS CEBOLA 32X41G", tipoPreco: "CX", qtd: 2, unitario: 82.45, imagem: "", motivo: "Recorrente nos pedidos anteriores" },
-            { codigo: "20020487", produto: "SALG MILHO MICOS GALINHA 36X41G", tipoPreco: "CX", qtd: 3, unitario: 77.54, imagem: "", motivo: "Ausente no pedido mais recente" }
+            { codigo: "20020332", produto: "SALG MILHO ANELITOS CEBOLA 32X41G", tipoPreco: "CX", qtd: 2, unitario: 82.45, imagem: "", diasSemComprar: 48, motivo: "Há 48 dia(s) sem pedir • Recorrente (2x)" },
+            { codigo: "20020487", produto: "SALG MILHO MICOS GALINHA 36X41G", tipoPreco: "CX", qtd: 3, unitario: 77.54, imagem: "", diasSemComprar: 18, motivo: "Há 18 dia(s) sem pedir • Giro contínuo" }
           ];
         }
+        window.analiseHistorico = {
+          diasUltimoPedidoGeral: 18,
+          dataMaisRecenteStr: "22/11/2026",
+          itemMaisTempoSemCompra: {
+            codigo: itensOrcamento[0].codigo,
+            produto: itensOrcamento[0].produto,
+            dias: 48,
+            ultimaDataStr: "23/10/2026"
+          }
+        };
         renderizarOrcamento();
-        atualizarStatus("Sugestão simulada por código com justificativa.");
+        atualizarScriptWhatsApp("");
+        atualizarStatus("Sugestão simulada por código com datas e justificativa.");
       });
 
       document.getElementById("btnGerarIA").addEventListener("click", async () => {
@@ -1131,7 +1249,7 @@
 
         const btnIA = document.getElementById("btnGerarIA");
         btnIA.disabled = true;
-        atualizarStatus("Analisando recorrência e itens ausentes no pedido recente...");
+        atualizarStatus("Lendo datas (DT Emissao), recorrência e tempo sem compra...");
 
         async function chamarGeminiComRetry(modelos, bodyPayload) {
           let ultimoErro = "";
@@ -1164,23 +1282,33 @@
           const cli = window.clienteSelecionado;
           const codTab = cli ? (cli.codTabela || cli.tabela) : "";
           const obs = document.getElementById("observacoesPedido").value.trim();
+          const hojeStr = new Date().toLocaleDateString("pt-BR");
 
           const prompt = `
-Você é um assistente comercial especializado em sugestão de reposição para o varejo.
-Você receberá ${imgs.length} imagem(ns) de pedidos/históricos anteriores (identifique datas/cabeçalhos visíveis quando existirem para saber qual é o pedido mais recente).
+Você é um assistente comercial especializado em auditoria de pedidos para o varejo.
+Data de hoje: ${hojeStr}.
+Você receberá ${imgs.length} imagem(ns) de telas de pedidos anteriores do ERP.
 
-Monte uma SUGESTÃO ESTRATÉGICA seguindo obrigatoriamente estas regras:
-1. PRODUTOS RECORRENTES: Priorize produtos (códigos) que aparecem repetidamente em vários pedidos anteriores.
-2. FORA DO PEDIDO RECENTE: Inclua também produtos recorrentes ou relevantes do histórico que NÃO estão presentes no pedido mais recente.
-3. NÃO COPIAR TUDO: Não devolva todas as linhas do pedido inteiro de forma indiscriminada; selecione apenas os recorrentes e/ou os ausentes no pedido recente.
-4. QUANTIDADE (qtd): Sugira quantidade coerente com o histórico (mínimo 1).
-5. TIPO DE PREÇO (tipoPreco): Use "UN" apenas quando a unidade for unidade ("UN"); caso contrário use "CX" (para "CX", "FD", etc.).
-6. MOTIVO (motivo): Escreva uma explicação curta e direta (até 8 palavras) do motivo da escolha (ex.: "Recorrente em vários pedidos" ou "Ausente no pedido mais recente").
+Para CADA imagem recebida, extraia:
+1. "dataEmissao": a data exata do campo "DT Emissao" no formato "DD/MM/AAAA" (ex: "23/10/2026"). Se não houver data visível, retorne null.
+2. "itens": lista com todos os produtos da grade daquela imagem contendo:
+   - "codigo": apenas os números da coluna "Produto" (ex: "20010308")
+   - "qtd": número inteiro da coluna "Quantidade" (ex: 2)
+   - "tipoPreco": "UN" apenas se a coluna "Unidade" for "UN"; caso contrário use "CX" (para "CX", "FD", etc.).
 
-Observações do vendedor: ${obs || "Priorizar recorrentes em todos os pedidos e itens ausentes no pedido mais recente."}.
+Observações adicionais do vendedor: ${obs || "Nenhuma"}.
 
-Responda SOMENTE com JSON válido no formato:
-{ "itens": [ { "codigo": "20040175", "qtd": 2, "tipoPreco": "CX", "motivo": "Recorrente em vários pedidos" } ] }
+Responda SOMENTE com JSON válido neste formato exato:
+{
+  "pedidos": [
+    {
+      "dataEmissao": "23/10/2026",
+      "itens": [
+        { "codigo": "20010308", "qtd": 2, "tipoPreco": "CX" }
+      ]
+    }
+  ]
+}
 `.trim();
 
           const parts = [{ text: prompt }];
@@ -1196,31 +1324,106 @@ Responda SOMENTE com JSON válido no formato:
           const jsonLimpo = jsonMatch ? jsonMatch[0] : txt.replace(/```json|```/gi, "").trim();
           const parsed = JSON.parse(jsonLimpo);
 
-          if (!Array.isArray(parsed.itens) || !parsed.itens.length) {
-            throw new Error("A IA não retornou códigos de itens.");
+          if (!Array.isArray(parsed.pedidos) || !parsed.pedidos.length) {
+            throw new Error("A IA não conseguiu ler os pedidos nas imagens.");
           }
+
+          const hojeZero = new Date();
+          hojeZero.setHours(0, 0, 0, 0);
+
+          const pedidosOrdenados = parsed.pedidos
+            .map((p, idx) => ({
+              ...p,
+              _dataObj: parseDataBR(p.dataEmissao),
+              _ordemOriginal: idx
+            }))
+            .sort((a, b) => {
+              if (a._dataObj && b._dataObj) return b._dataObj - a._dataObj;
+              if (a._dataObj) return -1;
+              if (b._dataObj) return 1;
+              return a._ordemOriginal - b._ordemOriginal;
+            });
+
+          const pedidoMaisRecente = pedidosOrdenados[0];
+          const dataMaisRecenteStr = pedidoMaisRecente?.dataEmissao || "";
+
+          const mapaProdutos = new Map();
+
+          pedidosOrdenados.forEach((ped, idxPed) => {
+            const listaItens = Array.isArray(ped.itens) ? ped.itens : [];
+            listaItens.forEach((it) => {
+              const codLimpo = apenasCodigo(it.codigo);
+              if (!codLimpo) return;
+              const qtdNum = Math.max(1, Math.round(Number(it.qtd) || 1));
+              const tipo = String(it.tipoPreco || "CX").toUpperCase() === "UN" ? "UN" : "CX";
+
+              if (!mapaProdutos.has(codLimpo)) {
+                mapaProdutos.set(codLimpo, {
+                  codigo: codLimpo,
+                  tipoPreco: tipo,
+                  ocorrencias: 0,
+                  somaQtd: 0,
+                  ultimaDataObj: ped._dataObj,
+                  ultimaDataStr: ped.dataEmissao || "",
+                  noPedidoMaisRecente: idxPed === 0
+                });
+              }
+
+              const reg = mapaProdutos.get(codLimpo);
+              reg.ocorrencias += 1;
+              reg.somaQtd += qtdNum;
+              if (idxPed === 0) reg.noPedidoMaisRecente = true;
+            });
+          });
+
+          const candidatos = Array.from(mapaProdutos.values()).filter((reg) => {
+            if (pedidosOrdenados.length === 1) return true;
+            return reg.ocorrencias >= 2 || !reg.noPedidoMaisRecente;
+          });
+
+          candidatos.sort((a, b) => {
+            const diasA = a.ultimaDataObj ? Math.floor((hojeZero - a.ultimaDataObj) / 86400000) : 0;
+            const diasB = b.ultimaDataObj ? Math.floor((hojeZero - b.ultimaDataObj) / 86400000) : 0;
+            if (diasB !== diasA) return diasB - diasA;
+            return b.ocorrencias - a.ocorrencias;
+          });
 
           let ignoradosSemTabela = 0;
           itensOrcamento = [];
 
-          parsed.itens.forEach((it) => {
-            const codLimpo = apenasCodigo(it.codigo);
-            const tipo = String(it.tipoPreco || "CX").toUpperCase() === "UN" ? "UN" : "CX";
-            const encontrado = buscarItemPorCodigoNaTabela(codLimpo, codTab, tipo);
-
+          candidatos.forEach((reg) => {
+            const encontrado = buscarItemPorCodigoNaTabela(reg.codigo, codTab, reg.tipoPreco);
             if (!encontrado) {
               ignoradosSemTabela++;
               return;
             }
 
+            const diasSemComprar = reg.ultimaDataObj
+              ? Math.max(0, Math.floor((hojeZero - reg.ultimaDataObj) / 86400000))
+              : null;
+
+            const partesMotivo = [];
+            if (diasSemComprar !== null && reg.ultimaDataStr) {
+              partesMotivo.push(`Há ${diasSemComprar} dia(s) sem pedir (último: ${reg.ultimaDataStr})`);
+            }
+            if (reg.ocorrencias >= 2) {
+              partesMotivo.push(`Recorrente (${reg.ocorrencias}x)`);
+            } else if (!reg.noPedidoMaisRecente && pedidosOrdenados.length > 1) {
+              partesMotivo.push("Fora do último pedido");
+            }
+
+            const qtdSugerida = Math.max(1, Math.round(reg.somaQtd / reg.ocorrencias));
+
             itensOrcamento.push({
               codigo: encontrado.codigo,
               produto: encontrado.nome,
-              tipoPreco: tipo,
-              qtd: Math.max(1, Math.round(Number(it.qtd) || 1)),
+              tipoPreco: reg.tipoPreco,
+              qtd: qtdSugerida,
               unitario: encontrado.preco,
               imagem: encontrado.imagem || "",
-              motivo: String(it.motivo || "").trim()
+              diasSemComprar: diasSemComprar,
+              ultimaDataStr: reg.ultimaDataStr,
+              motivo: partesMotivo.join(" • ")
             });
           });
 
@@ -1230,11 +1433,36 @@ Responda SOMENTE com JSON válido no formato:
             return;
           }
 
+          const diasUltimoPedidoGeral = pedidoMaisRecente?._dataObj
+            ? Math.max(0, Math.floor((hojeZero - pedidoMaisRecente._dataObj) / 86400000))
+            : null;
+
+          const maisAntigoItem = itensOrcamento.find((it) => it.diasSemComprar !== null) || null;
+
+          window.analiseHistorico = {
+            diasUltimoPedidoGeral,
+            dataMaisRecenteStr,
+            itemMaisTempoSemCompra: maisAntigoItem
+              ? {
+                  codigo: maisAntigoItem.codigo,
+                  produto: maisAntigoItem.produto,
+                  dias: maisAntigoItem.diasSemComprar,
+                  ultimaDataStr: maisAntigoItem.ultimaDataStr
+                }
+              : null
+          };
+
           renderizarOrcamento();
+          atualizarScriptWhatsApp("");
+
+          const infoRecencia = diasUltimoPedidoGeral !== null
+            ? ` • Última compra geral: ${dataMaisRecenteStr} (há ${diasUltimoPedidoGeral} dias)`
+            : "";
+
           atualizarStatus(
             ignoradosSemTabela > 0
-              ? `Sugestão gerada via ${modeloUsado} (${itensOrcamento.length} item(ns)); ${ignoradosSemTabela} código(s) não encontrado(s) ocultado(s).`
-              : `Sugestão gerada via ${modeloUsado} (${itensOrcamento.length} item(ns)) com preços e imagens carregados.`
+              ? `Sugestão via ${modeloUsado} (${itensOrcamento.length} item(ns))${infoRecencia}; ${ignoradosSemTabela} código(s) fora da tabela.`
+              : `Sugestão via ${modeloUsado} (${itensOrcamento.length} item(ns))${infoRecencia}.`
           );
         } catch (err) {
           atualizarStatus(`Erro: ${err.message}`);
@@ -1296,7 +1524,8 @@ Responda SOMENTE com JSON válido no formato:
             }
           });
 
-          atualizarStatus("Link curto pronto para enviar ao cliente.");
+          atualizarScriptWhatsApp(linkFinal);
+          atualizarStatus("Link curto pronto e mensagem do WhatsApp atualizada com o link.");
         } catch (err) {
           atualizarStatus(`Erro ao gerar link curto: ${err.message}`);
         } finally {
