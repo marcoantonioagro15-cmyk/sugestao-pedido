@@ -647,7 +647,6 @@
               <div><strong>CLIENTE:</strong> ${escaparHtml(cli.nome || "-")}</div>
               <div><strong>CNPJ:</strong> ${escaparHtml(cli.cnpj || "-")}</div>
               <div><strong>DATA:</strong> ${escaparHtml(pedido.criadoEm || "-")}</div>
-              <div><strong>FORMA DE PAG.:</strong> ${escaparHtml(cli.pagamento || "PADRÃO")}</div>
               <div><strong>TABELA:</strong> ${escaparHtml(cli.tabela || "-")}</div>
               <div class="validade-badge ${expirado ? "expirado" : ""}">
                 ${expirado ? `Expirado (${escaparHtml(statusValidade.textoValidade)})` : `Válido até ${escaparHtml(statusValidade.textoValidade)}`}
