@@ -197,6 +197,14 @@
       font-weight: 600;
     }
 
+    .unit-sub-hint {
+      margin-top: 4px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
     .prod-img-mini {
       width: 48px;
       height: 48px;
@@ -292,6 +300,20 @@
       gap: 10px;
     }
 
+    .preco-cliente-bloco {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .preco-unit-linha {
+      display: block;
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
     .qty-controls {
       display: flex;
       align-items: center;
@@ -310,7 +332,7 @@
   <script>
     (() => {
       const STORAGE_KEY_API = "gemini_api_key_sugestao_pedido";
-      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbxuty5845mUyPFj_FAjOaDzN2I5gNaqeLPPuYa9Grpt07c2CeRCZRspWFha6Fns1Xs/exec";
+      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbxUKRfcjkNcY1KmKxuIQlTWBuARjSv3Rd05yYT9l9YZhySkYErTuSjQCGmgLMy-SR8/exec";
       const WHATSAPP_VENDEDOR = "5562999678523";
       const PRAZO_VALIDADE_MS = 24 * 60 * 60 * 1000;
       const IMG_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(
@@ -469,17 +491,32 @@
 
         const registro = exatoTabela || porCodigo[0];
         const registroComImagem = porCodigo.find((p) => p.imagem) || registro;
+        const precoCxNum = Number(registro.precoCx || registro.precoUn || 0);
+        const precoUnNum = Number(registro.precoUn || 0);
         const precoEscolhido =
           String(tipoPreco).toUpperCase() === "UN"
-            ? Number(registro.precoUn || 0)
-            : Number(registro.precoCx || registro.precoUn || 0);
+            ? precoUnNum
+            : precoCxNum;
 
         return {
           codigo: codProdLimpo,
           nome: registro.nome || `Código ${codProdLimpo}`,
           preco: precoEscolhido,
+          precoCx: precoCxNum,
+          precoUn: precoUnNum,
           imagem: registroComImagem.imagem || ""
         };
+      }
+
+      function obterPrecoUnitarioItem(it, codTabelaCliente = "") {
+        const salvoUn = Number(it && (it.precoUn || it.precoUnitario)) || 0;
+        if (salvoUn > 0) return salvoUn;
+
+        const tabReg = buscarItemPorCodigoNaTabela(it && it.codigo, codTabelaCliente, "UN");
+        if (tabReg && Number(tabReg.precoUn) > 0) {
+          return Number(tabReg.precoUn);
+        }
+        return 0;
       }
 
       function resolverImagemPorCodigo(item) {
@@ -524,6 +561,7 @@
         function renderizarTelaCliente(pedido, forcarExpirado = false) {
           let itens = Array.isArray(pedido.itens) ? pedido.itens.map((x, idx) => ({ ...x, _idx: idx })) : [];
           const cli = pedido.cliente || {};
+          const codTabCliente = cli.codTabela || cli.tabela || "";
           const statusValidade = avaliarValidadePedido(pedido, forcarExpirado);
           const expirado = statusValidade.expirado;
 
@@ -562,6 +600,13 @@
               const srcImg = resolverImagemPorCodigo(it) || IMG_FALLBACK;
               const onErr = criarHandlerErroImagem(it.imagem || "");
               const disabledAttr = expirado ? "disabled" : "";
+              const tipoAtual = String(it.tipoPreco || "CX").toUpperCase();
+              const valorUnitTabela = obterPrecoUnitarioItem(it, codTabCliente);
+              const linhaUnitHtml = (tipoAtual !== "UN" && valorUnitTabela > 0)
+                ? `<span class="preco-unit-linha">Unit: <strong>${moeda(valorUnitTabela)}</strong></span>`
+                : "";
+              const rotuloPrincipal = tipoAtual === "UN" ? "Unitário" : "CX/FD";
+
               return `
                 <div class="item-card-cliente">
                   <div style="display:flex;gap:12px;align-items:center;">
@@ -571,7 +616,10 @@
                         <strong>${escaparHtml(it.produto)}</strong>
                         <span style="color:var(--muted);font-size:0.8rem;">Cód: ${escaparHtml(it.codigo || "-")}</span>
                       </div>
-                      <div style="font-size:0.88rem;color:#cbd5e1;margin-top:4px;">Valor: <strong>${moeda(it.unitario)}</strong></div>
+                      <div class="preco-cliente-bloco">
+                        ${rotuloPrincipal}: <strong>${moeda(it.unitario)}</strong>
+                        ${linhaUnitHtml}
+                      </div>
                     </div>
                   </div>
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -807,7 +855,7 @@
                   <th>Produto (Aba Tabelas)</th>
                   <th style="width:85px;">Tipo</th>
                   <th style="width:80px;">Qtd</th>
-                  <th style="width:110px;">Tab. (R$)</th>
+                  <th style="width:115px;">Tab. (R$)</th>
                   <th style="width:110px;">Total (R$)</th>
                   <th style="width:60px;">Ação</th>
                 </tr>
@@ -895,11 +943,9 @@
         let corpo = "";
 
         if (analise && analise.diasUltimoPedidoGeral !== null && analise.diasUltimoPedidoGeral >= 55) {
-          // Cenário 1: Cliente Inativo (+55/60 dias)
           const topItens = itensOrcamento.slice(0, 2).map((i) => i.produto).join(" e ");
           corpo = `Estava revisando a carteira aqui do DF e vi que faz ${analise.diasUltimoPedidoGeral} dias que não abastecemos a ${loja} (desde ${analise.dataMaisRecenteStr}) — vi que antes você girava bem ${topItens}. Aconteceu algum imprevisto na última entrega ou ficou sem atendimento da rota mesmo?`;
         } else if (analise && analise.itemMaisTempoSemCompra && analise.itemMaisTempoSemCompra.dias >= 25) {
-          // Cenário 2: Cliente ativo com ruptura de item específico
           const itemCritico = analise.itemMaisTempoSemCompra;
           const outros = itensOrcamento
             .filter((i) => i.codigo !== itemCritico.codigo)
@@ -909,7 +955,6 @@
           const complemento = outros ? `, além da reposição de ${outros}` : "";
           corpo = `Analisei o histórico da ${loja} e vi que vocês já estão há ${itemCritico.dias} dias sem pedir ${itemCritico.produto} (última compra em ${itemCritico.ultimaDataStr})${complemento} — provavelmente já zerou no expositor ou no depósito.`;
         } else {
-          // Cenário 3: Reposição preventiva / Cobertura de rota
           const topItens = itensOrcamento.slice(0, 2).map((i) => i.produto).join(" e ");
           corpo = `Estou cuidando do atendimento da ${loja} aqui no DF para não faltar produto no seu expositor. Vi no seu histórico que o giro forte aí é de ${topItens}. Manda uma foto rápida de como está o expositor hoje (não precisa arrumar nada) e me diz se sobrou alguma caixa fechada lá atrás no depósito.`;
         }
@@ -933,9 +978,13 @@
           item.codigo = encontrado.codigo;
           item.produto = encontrado.nome;
           item.unitario = encontrado.preco;
+          item.precoCx = encontrado.precoCx;
+          item.precoUn = encontrado.precoUn;
           item.imagem = encontrado.imagem || "";
         } else {
           item.unitario = 0;
+          item.precoCx = 0;
+          item.precoUn = 0;
           item.imagem = "";
         }
         return item;
@@ -1017,6 +1066,11 @@
           }
           if (resTab && resTab.ok && Array.isArray(resTab.produtos)) {
             window.produtosTabela = resTab.produtos;
+            if (itensOrcamento.length) {
+              const codTab = window.clienteSelecionado ? (window.clienteSelecionado.codTabela || window.clienteSelecionado.tabela) : "";
+              itensOrcamento = itensOrcamento.map((it) => sincronizarItemPeloCodigo({ ...it }, codTab));
+              renderizarOrcamento();
+            }
           }
           const comImg = window.produtosTabela.filter((p) => p.imagem).length;
           cardCliente.innerHTML = `${window.clientes.length} cliente(s) e ${window.produtosTabela.length} produto(s) carregados (${comImg} com imagem de FILTRO B5:B).`;
@@ -1120,6 +1174,10 @@
           const motivoHtml = it.motivo
             ? `<div class="motivo-item${classeAlerta}">💡 ${escaparHtml(it.motivo)}</div>`
             : "";
+          const valorUnitHint = obterPrecoUnitarioItem(it, codTab);
+          const hintUnitHtml = ((it.tipoPreco || "CX") !== "UN" && valorUnitHint > 0)
+            ? `<div class="unit-sub-hint" data-unit-hint="${idx}">Unit: ${moeda(valorUnitHint)}</div>`
+            : `<div class="unit-sub-hint" data-unit-hint="${idx}" style="display:none;"></div>`;
 
           const tr = document.createElement("tr");
           tr.innerHTML = `
@@ -1136,7 +1194,10 @@
               </select>
             </td>
             <td><input type="number" min="0" step="1" value="${it.qtd ?? 1}" data-c="qtd" data-i="${idx}" /></td>
-            <td><input type="number" min="0" step="0.01" value="${Number(it.unitario || 0).toFixed(2)}" data-c="unitario" data-i="${idx}" /></td>
+            <td>
+              <input type="number" min="0" step="0.01" value="${Number(it.unitario || 0).toFixed(2)}" data-c="unitario" data-i="${idx}" />
+              ${hintUnitHtml}
+            </td>
             <td data-sub="${idx}">${moeda(sub)}</td>
             <td><button type="button" class="btn-danger" data-del="${idx}" style="padding:6px 10px;min-height:34px;">✕</button></td>
           `;
@@ -1145,6 +1206,18 @@
             inp.addEventListener("input", (e) => {
               const i = Number(e.target.dataset.i);
               const c = e.target.dataset.c;
+              const atualizarHintUnitario = () => {
+                const hintEl = tr.querySelector(`[data-unit-hint="${i}"]`);
+                if (!hintEl) return;
+                const uVal = obterPrecoUnitarioItem(itensOrcamento[i], codTab);
+                if ((itensOrcamento[i].tipoPreco || "CX") !== "UN" && uVal > 0) {
+                  hintEl.textContent = `Unit: ${moeda(uVal)}`;
+                  hintEl.style.display = "block";
+                } else {
+                  hintEl.style.display = "none";
+                }
+              };
+
               if (c === "codigo") {
                 itensOrcamento[i].codigo = apenasCodigo(e.target.value);
                 sincronizarItemPeloCodigo(itensOrcamento[i], codTab);
@@ -1154,11 +1227,13 @@
                 if (inpProd) inpProd.value = itensOrcamento[i].produto || "";
                 if (inpUnit) inpUnit.value = Number(itensOrcamento[i].unitario || 0).toFixed(2);
                 if (elImg) elImg.src = resolverImagemPorCodigo(itensOrcamento[i]) || IMG_FALLBACK;
+                atualizarHintUnitario();
               } else if (c === "tipoPreco") {
                 itensOrcamento[i].tipoPreco = e.target.value;
                 sincronizarItemPeloCodigo(itensOrcamento[i], codTab);
                 const inpUnit = tr.querySelector('[data-c="unitario"]');
                 if (inpUnit) inpUnit.value = Number(itensOrcamento[i].unitario || 0).toFixed(2);
+                atualizarHintUnitario();
               } else if (c === "qtd") {
                 itensOrcamento[i].qtd = Number(e.target.value) || 0;
               } else if (c === "unitario") {
@@ -1183,7 +1258,7 @@
       }
 
       document.getElementById("btnAdicionarLinha").addEventListener("click", () => {
-        itensOrcamento.push({ codigo: "", produto: "", tipoPreco: "CX", qtd: 1, unitario: 0, imagem: "", motivo: "Adicionado manualmente" });
+        itensOrcamento.push({ codigo: "", produto: "", tipoPreco: "CX", qtd: 1, unitario: 0, precoCx: 0, precoUn: 0, imagem: "", motivo: "Adicionado manualmente" });
         renderizarOrcamento();
       });
 
@@ -1210,14 +1285,16 @@
             tipoPreco: "CX",
             qtd: 1,
             unitario: Number(p.precoCx || p.precoUn || 0),
+            precoCx: Number(p.precoCx || p.precoUn || 0),
+            precoUn: Number(p.precoUn || 0),
             imagem: p.imagem || "",
             diasSemComprar: idx === 0 ? 48 : 18,
             motivo: idx === 0 ? "Há 48 dia(s) sem pedir • Recorrente (2x)" : "Há 18 dia(s) sem pedir • Giro contínuo"
           }));
         } else {
           itensOrcamento = [
-            { codigo: "20020332", produto: "SALG MILHO ANELITOS CEBOLA 32X41G", tipoPreco: "CX", qtd: 2, unitario: 82.45, imagem: "", diasSemComprar: 48, motivo: "Há 48 dia(s) sem pedir • Recorrente (2x)" },
-            { codigo: "20020487", produto: "SALG MILHO MICOS GALINHA 36X41G", tipoPreco: "CX", qtd: 3, unitario: 77.54, imagem: "", diasSemComprar: 18, motivo: "Há 18 dia(s) sem pedir • Giro contínuo" }
+            { codigo: "20020332", produto: "SALG MILHO ANELITOS CEBOLA 32X41G", tipoPreco: "CX", qtd: 2, unitario: 82.45, precoCx: 82.45, precoUn: 2.58, imagem: "", diasSemComprar: 48, motivo: "Há 48 dia(s) sem pedir • Recorrente (2x)" },
+            { codigo: "20020487", produto: "SALG MILHO MICOS GALINHA 36X41G", tipoPreco: "CX", qtd: 3, unitario: 77.54, precoCx: 77.54, precoUn: 2.15, imagem: "", diasSemComprar: 18, motivo: "Há 18 dia(s) sem pedir • Giro contínuo" }
           ];
         }
         window.analiseHistorico = {
@@ -1419,6 +1496,8 @@ Responda SOMENTE com JSON válido neste formato exato:
               tipoPreco: reg.tipoPreco,
               qtd: qtdSugerida,
               unitario: encontrado.preco,
+              precoCx: encontrado.precoCx,
+              precoUn: encontrado.precoUn,
               imagem: encontrado.imagem || "",
               diasSemComprar: diasSemComprar,
               ultimaDataStr: reg.ultimaDataStr,
@@ -1482,9 +1561,11 @@ Responda SOMENTE com JSON válido neste formato exato:
 
         try {
           const baseUrl = `${window.location.origin}${window.location.pathname}`;
+          const codTab = window.clienteSelecionado ? (window.clienteSelecionado.codTabela || window.clienteSelecionado.tabela) : "";
           const itensParaSalvar = itensOrcamento.map((it) => ({
             ...it,
             codigo: apenasCodigo(it.codigo),
+            precoUn: obterPrecoUnitarioItem(it, codTab),
             imagem: resolverImagemPorCodigo(it)
           }));
 
