@@ -944,7 +944,7 @@
 
         if (analise && analise.diasUltimoPedidoGeral !== null && analise.diasUltimoPedidoGeral >= 55) {
           const topItens = itensOrcamento.slice(0, 2).map((i) => i.produto).join(" e ");
-          corpo = `Estava revisando a carteira aqui do DF e vi que faz ${analise.diasUltimoPedidoGeral} dias que não abastecemos a ${loja} (desde ${analise.dataMaisRecenteStr}) — vi que antes você girava bem ${topItens}. Aconteceu algum imprevisto na última entrega ou ficou sem atendimento da rota mesmo?`;
+          corpo = `Estava revisando nossa carteira de clientes aqui e vi que faz ${analise.diasUltimoPedidoGeral} dias que não abastecemos a ${loja} (desde ${analise.dataMaisRecenteStr}) — vi que antes você girava bem ${topItens}. Aconteceu algum imprevisto na última entrega ou ficou sem atendimento da rota mesmo?`;
         } else if (analise && analise.itemMaisTempoSemCompra && analise.itemMaisTempoSemCompra.dias >= 25) {
           const itemCritico = analise.itemMaisTempoSemCompra;
           const outros = itensOrcamento
