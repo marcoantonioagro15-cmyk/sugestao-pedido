@@ -933,12 +933,6 @@
           return;
         }
 
-function atualizarScriptWhatsApp(linkCurto = "") {
-        if (!itensOrcamento.length) {
-          boxScriptZap.style.display = "none";
-          return;
-        }
-
         const horaAtual = new Date().getHours();
         const cumprimento = horaAtual < 12 ? "Bom dia" : "Boa tarde";
         const saudacao = `${cumprimento} ${primeiroNomeCliente()}, tudo bem? Aqui é o Marco da Cicopal.`;
