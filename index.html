@@ -332,7 +332,7 @@
   <script>
     (() => {
       const STORAGE_KEY_API = "gemini_api_key_sugestao_pedido";
-      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbxrKAC1xNuKuECn6MQ048YO-cMaUBvzcVRocoqXQpKaNNz7PBzLOvAqYlUKMpGwjd0/exec";
+      const URL_WEB_APP = "https://script.google.com/macros/s/AKfycbxLMXhYbVDgdEYoDHQPcXmkpeHR6bbr7YBWXOzwbCMZUu_yHdVv7msxwRP0zbv3DL4/exec";
       const WHATSAPP_VENDEDOR = "5562999678523";
       const PRAZO_VALIDADE_MS = 24 * 60 * 60 * 1000;
       const IMG_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(
@@ -531,7 +531,7 @@
 
       if (idPedidoCliente) {
         const root = document.getElementById("appRoot");
-        root.innerHTML = `<div class="card">Carregando catálogo e preços...</div>`;
+        root.innerHTML = `<div class="card">Carregando sugestão de pedido...</div>`;
 
         Promise.all([
           fetch(`${URL_WEB_APP}?id=${encodeURIComponent(idPedidoCliente)}`, { cache: "no-store" }).then((r) => r.json()),
@@ -550,47 +550,23 @@
               return;
             }
             if (!res || !res.ok) {
-              root.innerHTML = `<div class="card">Link não encontrado ou inválido.</div>`;
+              root.innerHTML = `<div class="card">Sugestão não encontrada ou link inválido.</div>`;
               return;
             }
           })
           .catch(() => {
-            root.innerHTML = `<div class="card">Erro ao carregar o pedido.</div>`;
+            root.innerHTML = `<div class="card">Erro ao carregar a sugestão de pedido.</div>`;
           });
 
         function renderizarTelaCliente(pedido, forcarExpirado = false) {
-          const isCatalogo = pedido.tipoLink === "catalogo";
+          let itens = Array.isArray(pedido.itens) ? pedido.itens.map((x, idx) => ({ ...x, _idx: idx })) : [];
           const cli = pedido.cliente || {};
-          const codTabCliente = String(cli.codTabela || cli.tabela || "").replace(/^tabela\s*/i, "").trim();
-
-          let itensBase = Array.isArray(pedido.itens) ? pedido.itens : [];
-          if (isCatalogo && !itensBase.length && Array.isArray(window.produtosTabela) && window.produtosTabela.length) {
-            const filtrados = codTabCliente
-              ? window.produtosTabela.filter((p) => String(p.codTabela || "").replace(/^tabela\s*/i, "").trim() === codTabCliente)
-              : window.produtosTabela;
-            const lista = filtrados.length ? filtrados : window.produtosTabela;
-            itensBase = lista.map((p) => ({
-              codigo: apenasCodigo(p.idProduto),
-              produto: p.nome,
-              tipoPreco: "CX",
-              qtd: 0,
-              unitario: Number(p.precoCx || p.precoUn || 0),
-              precoCx: Number(p.precoCx || p.precoUn || 0),
-              precoUn: Number(p.precoUn || 0),
-              imagem: p.imagem || ""
-            }));
-          }
-
-          let itens = itensBase.map((x, idx) => ({ ...x, _idx: idx }));
+          const codTabCliente = cli.codTabela || cli.tabela || "";
           const statusValidade = avaliarValidadePedido(pedido, forcarExpirado);
           const expirado = statusValidade.expirado;
 
           function calcularTotal() {
             return itens.reduce((acc, it) => acc + (Number(it.qtd) || 0) * (Number(it.unitario) || 0), 0);
-          }
-
-          function contarSelecionados() {
-            return itens.filter((it) => (Number(it.qtd) || 0) > 0).length;
           }
 
           function montarTextoWhatsApp() {
@@ -601,7 +577,7 @@
                 return `• [${it.codigo || "-"}] ${it.produto} — Qtd: ${it.qtd} x ${moeda(it.unitario)} = ${moeda(sub)}`;
               });
             return [
-              isCatalogo ? `*PEDIDO VIA CATÁLOGO DIGITAL*` : `*SUGESTÃO DE PEDIDO CONFIRMADA*`,
+              `*SUGESTÃO DE PEDIDO CONFIRMADA*`,
               `Cliente: ${cli.nome || "-"}`,
               `CNPJ: ${cli.cnpj || "-"}`,
               `Tabela: ${cli.tabela || "-"}`,
@@ -690,8 +666,6 @@
                 if (elSub) elSub.textContent = moeda(itens[i].qtd * (Number(itens[i].unitario) || 0));
                 const elTot = document.getElementById("totalClienteGeral");
                 if (elTot) elTot.textContent = moeda(calcularTotal());
-                const elQtdSel = document.getElementById("resumoQtdSelecionada");
-                if (elQtdSel) elQtdSel.textContent = `${contarSelecionados()} item(ns) selecionado(s)`;
               });
             });
           }
@@ -700,7 +674,6 @@
             const filtroInput = document.getElementById("filtroClienteProd");
             const listaEl = document.getElementById("listaItensCliente");
             const elTot = document.getElementById("totalClienteGeral");
-            const elQtdSel = document.getElementById("resumoQtdSelecionada");
             if (listaEl) {
               listaEl.innerHTML = montarHtmlItens(filtroInput ? filtroInput.value : "");
               vincularEventosItens();
@@ -708,20 +681,13 @@
             if (elTot) {
               elTot.textContent = moeda(calcularTotal());
             }
-            if (elQtdSel) {
-              elQtdSel.textContent = `${contarSelecionados()} item(ns) selecionado(s)`;
-            }
           }
 
           root.innerHTML = `
             <div class="client-view-banner">
-              <h1 style="margin:0 0 4px;font-size:1.2rem;">${isCatalogo ? "CATÁLOGO DE PRODUTOS" : "SUGESTÃO DE PEDIDO"}</h1>
+              <h1 style="margin:0 0 4px;font-size:1.2rem;">SUGESTÃO DE PEDIDO</h1>
               <p style="margin:0;font-size:0.88rem;opacity:0.92;">
-                ${expirado
-                  ? "Este link expirou após o prazo de 24 horas."
-                  : (isCatalogo
-                    ? "Escolha os produtos desejados, informe as quantidades e finalize seu pedido."
-                    : "Ajuste as quantidades abaixo e finalize seu pedido.")}
+                ${expirado ? "Este link expirou após o prazo de 24 horas." : "Ajuste as quantidades abaixo e finalize seu pedido."}
               </p>
             </div>
 
@@ -734,16 +700,14 @@
                 ${expirado ? `Expirado (${escaparHtml(statusValidade.textoValidade)})` : `Válido até ${escaparHtml(statusValidade.textoValidade)}`}
               </div>
               <p style="margin:10px 0 0;font-size:0.84rem;color:var(--muted);">
-                ${isCatalogo
-                  ? `Catálogo exclusivo com ${itens.length} produto(s) da sua tabela. Toque em + para adicionar ao pedido.`
-                  : "Altere apenas a quantidade (QTD). Os valores são calculados automaticamente conforme sua tabela."}
+                Altere apenas a quantidade (QTD). Os valores são calculados automaticamente conforme sua tabela.
               </p>
             </div>
 
             ${expirado ? `
               <div class="expired-box">
                 <strong>Acesso encerrado (prazo de 24 horas atingido).</strong><br />
-                Solicite um novo link atualizado ao consultor comercial.
+                Solicite uma nova sugestão de pedido atualizada ao consultor comercial.
               </div>
             ` : `
               <div class="search-input-wrap">
@@ -756,10 +720,7 @@
               </div>
 
               <div class="card">
-                <div style="font-size:0.84rem;color:var(--muted);margin-bottom:4px;" id="resumoQtdSelecionada">
-                  ${contarSelecionados()} item(ns) selecionado(s)
-                </div>
-                <div class="total-bar" style="margin-top:0;">
+                <div class="total-bar">
                   <span>VALOR TOTAL:</span>
                   <span id="totalClienteGeral">${moeda(calcularTotal())}</span>
                 </div>
@@ -783,27 +744,20 @@
             vincularEventosItens();
 
             document.getElementById("btnConfirmarPedidoCliente").addEventListener("click", async () => {
-              const itensAtivos = itens
-                .filter((it) => (Number(it.qtd) || 0) > 0)
-                .map(({ _idx, ...rest }) => rest);
-
-              const msgEl = document.getElementById("msgClienteConfirmacao");
-              if (!itensAtivos.length) {
-                msgEl.textContent = "Adicione quantidade em pelo menos 1 produto antes de confirmar o pedido.";
-                return;
-              }
-
               const btnConf = document.getElementById("btnConfirmarPedidoCliente");
+              const msgEl = document.getElementById("msgClienteConfirmacao");
               btnConf.disabled = true;
               msgEl.textContent = "Salvando pedido confirmado na pasta 2 SUGESTÃO EDITÁVEL...";
 
               try {
+                const itensAtivos = itens
+                  .filter((it) => (Number(it.qtd) || 0) > 0)
+                  .map(({ _idx, ...rest }) => rest);
                 const resp = await fetch(URL_WEB_APP, {
                   method: "POST",
                   headers: { "Content-Type": "text/plain;charset=utf-8" },
                   body: JSON.stringify({
                     acao: "confirmarPedido",
-                    tipoLink: pedido.tipoLink || "sugestao",
                     pedidoId: idPedidoCliente,
                     cliente: cli,
                     itens: itensAtivos,
@@ -834,7 +788,7 @@
 
       document.getElementById("appRoot").innerHTML = `
         <div class="header">
-          <h1>Gerador de Sugestão de Pedido &amp; Catálogo (IA)</h1>
+          <h1>Gerador de Sugestão de Pedido (IA)</h1>
           <p>Preços por código na aba TABELAS • Imagens da aba FILTRO (B5:B) • Link curto editável.</p>
         </div>
 
@@ -916,8 +870,7 @@
           </div>
 
           <div class="row" style="margin-top:12px;">
-            <button type="button" id="btnGerarLinkCurto" class="btn-accent">🔗 Gerar Link da Sugestão</button>
-            <button type="button" id="btnGerarLinkCatalogo" class="btn-primary">📚 Gerar Link do Catálogo Completo</button>
+            <button type="button" id="btnGerarLinkCurto" class="btn-accent">🔗 Gerar Link Curto p/ Cliente</button>
             <button type="button" id="btnCopiarResumo" class="btn-ghost">📋 Copiar Resumo</button>
           </div>
 
@@ -948,7 +901,6 @@
       const textoScriptZap = document.getElementById("textoScriptZap");
 
       let itensOrcamento = [];
-      let ultimoModoLinkGerado = "sugestao";
 
       apiKeyInput.value = localStorage.getItem(STORAGE_KEY_API) || "";
       btnSalvarKey.addEventListener("click", () => {
@@ -975,28 +927,16 @@
         return String(cli.nome).split("-")[0].trim();
       }
 
-      function atualizarScriptWhatsApp(linkCurto = "", modo = "sugestao") {
-        ultimoModoLinkGerado = modo;
-        const horaAtual = new Date().getHours();
-        const cumprimento = horaAtual < 12 ? "Bom dia" : "Boa tarde";
-        const saudacao = `${cumprimento} ${primeiroNomeCliente()}, tudo bem? Aqui é o Marco da Cicopal.`;
-        const loja = nomeLojaCliente();
-
-        if (modo === "catalogo") {
-          const linkBlocoCat = linkCurto
-            ? `\n\nAcesse seu catálogo completo por aqui (já está na sua tabela): ${linkCurto}`
-            : "";
-          const corpoCat = `Estou passando para deixar nosso catálogo digital atualizado da ${loja} já configurado com a sua tabela de preços e fotos dos produtos. Por ele você consegue pesquisar, ver o valor da caixa e da unidade e montar seu pedido direto pelo celular.`;
-          textoScriptZap.value = `${saudacao}\n\n${corpoCat}${linkBlocoCat}`;
-          boxScriptZap.style.display = "block";
-          return;
-        }
-
+      function atualizarScriptWhatsApp(linkCurto = "") {
         if (!itensOrcamento.length) {
           boxScriptZap.style.display = "none";
           return;
         }
 
+        const horaAtual = new Date().getHours();
+        const cumprimento = horaAtual < 12 ? "Bom dia" : "Boa tarde";
+        const saudacao = `${cumprimento} ${primeiroNomeCliente()}, tudo bem? Aqui é o Marco da Cicopal.`;
+        const loja = nomeLojaCliente();
         const analise = window.analiseHistorico;
         const linkBloco = linkCurto
           ? `\n\nJá deixei a sugestão montada com sua tabela e prazo nesse link (você pode ajustar as quantidades se quiser): ${linkCurto}`
@@ -1065,10 +1005,8 @@
           const codTab = cli.codTabela || cli.tabela;
           itensOrcamento = itensOrcamento.map((it) => sincronizarItemPeloCodigo({ ...it }, codTab));
           renderizarOrcamento();
-        }
-        const linkExistente = document.getElementById("inputLinkCurtoGerado")?.value || "";
-        if (itensOrcamento.length || ultimoModoLinkGerado === "catalogo") {
-          atualizarScriptWhatsApp(linkExistente, ultimoModoLinkGerado);
+          const linkExistente = document.getElementById("inputLinkCurtoGerado")?.value || "";
+          atualizarScriptWhatsApp(linkExistente);
         }
       }
 
@@ -1329,7 +1267,6 @@
       document.getElementById("btnLimparSugestao").addEventListener("click", () => {
         itensOrcamento = [];
         window.analiseHistorico = null;
-        ultimoModoLinkGerado = "sugestao";
         boxLinkCurto.style.display = "none";
         boxLinkCurto.innerHTML = "";
         boxScriptZap.style.display = "none";
@@ -1373,7 +1310,7 @@
           }
         };
         renderizarOrcamento();
-        atualizarScriptWhatsApp("", "sugestao");
+        atualizarScriptWhatsApp("");
         atualizarStatus("Sugestão simulada por código com datas e justificativa.");
       });
 
@@ -1596,7 +1533,7 @@ Responda SOMENTE com JSON válido neste formato exato:
           };
 
           renderizarOrcamento();
-          atualizarScriptWhatsApp("", "sugestao");
+          atualizarScriptWhatsApp("");
 
           const infoRecencia = diasUltimoPedidoGeral !== null
             ? ` • Última compra geral: ${dataMaisRecenteStr} (há ${diasUltimoPedidoGeral} dias)`
@@ -1614,41 +1551,30 @@ Responda SOMENTE com JSON válido neste formato exato:
         }
       });
 
-      async function gerarLinkParaCliente(modo = "sugestao") {
-        const isCatalogo = modo === "catalogo";
-
-        if (isCatalogo && !window.clienteSelecionado) {
-          atualizarStatus("Selecione um cliente na seção 2 para gerar o catálogo com a tabela de preços dele.");
-          return;
-        }
-        if (!isCatalogo && !itensOrcamento.length) {
-          atualizarStatus("Adicione ou gere itens no orçamento antes de gerar o link da sugestão.");
+      document.getElementById("btnGerarLinkCurto").addEventListener("click", async () => {
+        if (!itensOrcamento.length) {
+          atualizarStatus("Adicione ou gere itens no orçamento antes de gerar o link.");
           return;
         }
 
-        const btnSug = document.getElementById("btnGerarLinkCurto");
-        const btnCat = document.getElementById("btnGerarLinkCatalogo");
-        btnSug.disabled = true;
-        btnCat.disabled = true;
-        atualizarStatus(isCatalogo ? "Gerando link curto do catálogo completo..." : "Gerando link curto da sugestão...");
+        const btnLink = document.getElementById("btnGerarLinkCurto");
+        btnLink.disabled = true;
+        atualizarStatus("Gerando link curto para o cliente...");
 
         try {
           const baseUrl = `${window.location.origin}${window.location.pathname}`;
           const codTab = window.clienteSelecionado ? (window.clienteSelecionado.codTabela || window.clienteSelecionado.tabela) : "";
-          const itensParaSalvar = isCatalogo
-            ? []
-            : itensOrcamento.map((it) => ({
-                ...it,
-                codigo: apenasCodigo(it.codigo),
-                precoUn: obterPrecoUnitarioItem(it, codTab),
-                imagem: resolverImagemPorCodigo(it)
-              }));
+          const itensParaSalvar = itensOrcamento.map((it) => ({
+            ...it,
+            codigo: apenasCodigo(it.codigo),
+            precoUn: obterPrecoUnitarioItem(it, codTab),
+            imagem: resolverImagemPorCodigo(it)
+          }));
 
           const resp = await fetch(URL_WEB_APP, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
-              tipoLink: isCatalogo ? "catalogo" : "sugestao",
               baseUrl: baseUrl,
               cliente: window.clienteSelecionado || { nome: "CLIENTE", cnpj: "", tabela: "", pagamento: "" },
               observacoes: document.getElementById("observacoesPedido").value.trim(),
@@ -1659,13 +1585,9 @@ Responda SOMENTE com JSON válido neste formato exato:
           if (!data || !data.ok) throw new Error(data?.erro || "Falha ao gerar link.");
 
           const linkFinal = data.linkCurto || data.linkLongo;
-          const tituloBox = isCatalogo
-            ? "Link Curto do Catálogo Completo Gerado:"
-            : "Link Curto da Sugestão Gerado:";
-
           boxLinkCurto.style.display = "block";
           boxLinkCurto.innerHTML = `
-            <strong>${tituloBox}</strong><br />
+            <strong>Link Curto Gerado para o Cliente:</strong><br />
             <div class="row" style="margin-top:8px;">
               <input type="text" id="inputLinkCurtoGerado" value="${escaparHtml(linkFinal)}" readonly style="flex:1 1 220px;" />
               <button type="button" id="btnCopiarLinkCurto" class="btn-accent">Copiar Link</button>
@@ -1684,22 +1606,14 @@ Responda SOMENTE com JSON válido neste formato exato:
             }
           });
 
-          atualizarScriptWhatsApp(linkFinal, modo);
-          atualizarStatus(
-            isCatalogo
-              ? "Link do catálogo pronto e mensagem do WhatsApp atualizada!"
-              : "Link da sugestão pronto e mensagem do WhatsApp atualizada!"
-          );
+          atualizarScriptWhatsApp(linkFinal);
+          atualizarStatus("Link curto pronto e mensagem do WhatsApp atualizada com o link.");
         } catch (err) {
           atualizarStatus(`Erro ao gerar link curto: ${err.message}`);
         } finally {
-          btnSug.disabled = false;
-          btnCat.disabled = false;
+          btnLink.disabled = false;
         }
-      }
-
-      document.getElementById("btnGerarLinkCurto").addEventListener("click", () => gerarLinkParaCliente("sugestao"));
-      document.getElementById("btnGerarLinkCatalogo").addEventListener("click", () => gerarLinkParaCliente("catalogo"));
+      });
 
       document.getElementById("btnCopiarResumo").addEventListener("click", async () => {
         const cli = window.clienteSelecionado;
